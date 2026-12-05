@@ -37,7 +37,6 @@ CONSONANTS = [
     "L",
     "M",
     "N",
-    "NG",
     "P",
     "R",
     "S",

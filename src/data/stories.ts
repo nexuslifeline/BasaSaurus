@@ -25,16 +25,16 @@ export const stories: StoryItem[] = [
     },
   },
   {
-    id: 'story-pusa-araw',
-    title: 'Ang Pusa sa Araw',
+    id: 'story-pusa-mesa',
+    title: 'Ang Pusa sa Mesa',
     pages: [
       {
-        text: 'May pusa sa labas.',
+        text: 'May pusa sa mesa.',
         imageKey: 'pusa',
       },
       {
-        text: 'Mainit ang araw.',
-        imageKey: 'araw',
+        text: 'Malaki ang mesa.',
+        imageKey: 'mesa',
       },
       {
         text: 'Natulog ang pusa.',
@@ -43,7 +43,7 @@ export const stories: StoryItem[] = [
     ],
     question: {
       prompt: 'Sino ang natulog?',
-      choices: ['PUSA', 'BAKA', 'IBON'],
+      choices: ['PUSA', 'BAKA', 'BOLA'],
       correctAnswer: 'PUSA',
     },
   },

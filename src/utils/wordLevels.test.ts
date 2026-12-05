@@ -6,11 +6,30 @@ import {
 } from '@/data/words/index';
 
 describe('word levels', () => {
-  it('has three levels with at least 15 unique words each', () => {
+  it('has three levels with at least 25 unique words and valid syllable rules', () => {
     expect(wordLevels).toHaveLength(3);
     expect(validateWordLevels()).toEqual([]);
     for (const level of wordLevels) {
       expect(level.words.length).toBeGreaterThanOrEqual(MIN_WORDS_PER_LEVEL);
+      for (const word of level.words) {
+        if (level.id === 1) {
+          expect(word.syllables).toHaveLength(2);
+          for (const syllable of word.syllables) {
+            expect(syllable.length).toBeGreaterThanOrEqual(1);
+            expect(syllable.length).toBeLessThanOrEqual(2);
+          }
+        }
+        if (level.id === 2) {
+          expect(word.syllables.length).toBeGreaterThanOrEqual(2);
+          for (const syllable of word.syllables) {
+            expect(syllable.length).toBeGreaterThanOrEqual(1);
+            expect(syllable.length).toBeLessThanOrEqual(3);
+          }
+        }
+        if (level.id === 3) {
+          expect(word.syllables.length).toBeGreaterThanOrEqual(2);
+        }
+      }
     }
   });
 

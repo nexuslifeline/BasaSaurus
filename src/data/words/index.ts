@@ -11,28 +11,28 @@ import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
 import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export { DEFAULT_QUESTIONS_PER_ROUND as ROUND_SIZE } from '@/constants/gameplay';
-export const MIN_WORDS_PER_LEVEL = 15;
+export const MIN_WORDS_PER_LEVEL = 25;
 
 export const wordLevels: WordLevelDefinition[] = [
   {
     id: 1,
     title: 'Madadaling Salita',
     subtitle: 'Antas 1',
-    description: 'Kilalang hayop, bagay, at kalikasan',
+    description: '2 pantig · maiikling pantig',
     words: level1Words,
   },
   {
     id: 2,
     title: 'Katamtamang Salita',
     subtitle: 'Antas 2',
-    description: 'Pang-araw-araw na bagay at pagkain',
+    description: '2+ pantig · maiikling pantig',
     words: level2Words,
   },
   {
     id: 3,
     title: 'Mas Mahahabang Salita',
     subtitle: 'Antas 3',
-    description: 'Mas mahaba at mas masayang salita',
+    description: 'Karaniwang salita · maaaring mahaba ang pantig',
     words: level3Words,
   },
 ];
@@ -75,6 +75,49 @@ export function validateWordLevels(): string[] {
 
       if (word.difficulty !== level.id) {
         errors.push(`Word ${word.id} difficulty does not match level ${level.id}`);
+      }
+
+      if (level.id === 1) {
+        if (word.syllables.length !== 2) {
+          errors.push(
+            `Word ${word.id} must have exactly 2 syllables for level 1.`,
+          );
+        }
+        for (const syllable of word.syllables) {
+          if (syllable.length < 1 || syllable.length > 2) {
+            errors.push(
+              `Word ${word.id} syllable "${syllable}" must be 1–2 letters.`,
+            );
+          }
+        }
+      }
+
+      if (level.id === 2) {
+        if (word.syllables.length < 2) {
+          errors.push(
+            `Word ${word.id} must have at least 2 syllables for level 2.`,
+          );
+        }
+        for (const syllable of word.syllables) {
+          if (syllable.length < 1 || syllable.length > 3) {
+            errors.push(
+              `Word ${word.id} syllable "${syllable}" must be 1–3 letters.`,
+            );
+          }
+        }
+      }
+
+      if (level.id === 3) {
+        if (word.syllables.length < 2) {
+          errors.push(
+            `Word ${word.id} must have at least 2 syllables for level 3.`,
+          );
+        }
+        for (const syllable of word.syllables) {
+          if (syllable.length < 1) {
+            errors.push(`Word ${word.id} has an empty syllable.`);
+          }
+        }
       }
     }
   }

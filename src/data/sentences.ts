@@ -21,19 +21,13 @@ const sentenceBank: Array<{
     text: 'Ang pusa ay maliit.',
     imageKey: 'pusa',
     correctAnswer: 'PUSA',
-    choices: ['PUSA', 'BAKA', 'ASO'],
+    choices: ['PUSA', 'BAKA', 'DAGA'],
   },
   {
     text: 'Ang baka ay malaki.',
     imageKey: 'baka',
     correctAnswer: 'BAKA',
-    choices: ['BAKA', 'IBON', 'ISDA'],
-  },
-  {
-    text: 'Ang araw ay maliwanag.',
-    imageKey: 'araw',
-    correctAnswer: 'ARAW',
-    choices: ['ARAW', 'ILOG', 'ULAP'],
+    choices: ['BAKA', 'PUSA', 'KAPE'],
   },
   {
     text: 'Si Ana ay bata.',
@@ -48,22 +42,40 @@ const sentenceBank: Array<{
     choices: ['BOLA', 'BUKO', 'PUNO'],
   },
   {
-    text: 'Ang ibon ay lumilipad.',
-    imageKey: 'ibon',
-    correctAnswer: 'IBON',
-    choices: ['IBON', 'ISDA', 'ASO'],
-  },
-  {
-    text: 'May isda sa ilog.',
-    imageKey: 'isda',
-    correctAnswer: 'ISDA',
-    choices: ['ISDA', 'PUSA', 'MESA'],
+    text: 'Mainit ang kape.',
+    imageKey: 'kape',
+    correctAnswer: 'KAPE',
+    choices: ['KAPE', 'PUSA', 'MESA'],
   },
   {
     text: 'Ang buko ay sariwa.',
     imageKey: 'buko',
     correctAnswer: 'BUKO',
-    choices: ['BUKO', 'SAGING', 'MANGGA'],
+    choices: ['BUKO', 'ROSA', 'TASA'],
+  },
+  {
+    text: 'Mataas ang puno.',
+    imageKey: 'puno',
+    correctAnswer: 'PUNO',
+    choices: ['PUNO', 'MESA', 'KAMA'],
+  },
+  {
+    text: 'May bibe sa sapa.',
+    imageKey: 'bibe',
+    correctAnswer: 'BIBE',
+    choices: ['BIBE', 'BOLA', 'DAGA'],
+  },
+  {
+    text: 'Uminom sa baso.',
+    imageKey: 'baso',
+    correctAnswer: 'BASO',
+    choices: ['BASO', 'TASA', 'MESA'],
+  },
+  {
+    text: 'Pula ang puso.',
+    imageKey: 'puso',
+    correctAnswer: 'PUSO',
+    choices: ['PUSO', 'LOBO', 'DAMO'],
   },
 ];
 

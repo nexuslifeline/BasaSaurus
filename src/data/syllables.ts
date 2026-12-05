@@ -4,7 +4,7 @@ import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export const vowelSet = ['A', 'E', 'I', 'O', 'U'] as const;
 
-/** Full early-reading abakada consonants (including NG). */
+/** Early-reading abakada consonants (NG family excluded for preschool). */
 export const consonantFamilies = [
   'B',
   'D',
@@ -14,7 +14,6 @@ export const consonantFamilies = [
   'L',
   'M',
   'N',
-  'NG',
   'P',
   'R',
   'S',
@@ -23,6 +22,7 @@ export const consonantFamilies = [
   'Y',
 ] as const;
 
+/** 5 vowels + 14×5 CV = 75 pantig — enough for 5/10/15/20-question rounds. */
 export const syllableCatalog: string[] = [
   ...vowelSet,
   ...consonantFamilies.flatMap((consonant) =>
@@ -33,10 +33,6 @@ export const syllableCatalog: string[] = [
 function familyFor(syllable: string): string[] {
   if (syllable.length === 1) {
     return [...vowelSet];
-  }
-
-  if (syllable.startsWith('NG')) {
-    return vowelSet.map((vowel) => `NG${vowel}`);
   }
 
   const lead = syllable[0];
@@ -65,7 +61,7 @@ export function createSyllableQuestions(
       choices: buildChoices(syllable, family),
       correctAnswer: syllable,
       audioKey: syllable.toLowerCase(),
-      difficulty: syllable.length === 1 ? 1 : syllable.startsWith('NG') ? 3 : 2,
+      difficulty: syllable.length === 1 ? 1 : 2,
     };
   });
 }
