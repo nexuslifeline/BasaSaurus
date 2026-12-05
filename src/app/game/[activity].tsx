@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Map } from 'lucide-react-native';
 
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
@@ -46,6 +47,7 @@ export default function GameActivityScreen() {
         </Text>
         <PrimaryButton
           label="BUMALIK SA MAPA"
+          icon={Map}
           onPress={() => router.replace('/map')}
         />
       </View>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { DinosaurSvg } from '@/components/mascot/DinosaurSvg';
+import { getMascotImage } from '@/data/mascotRegistry';
 import type { MascotExpression } from '@/types/game';
 
 interface MascotProps {
@@ -23,6 +24,7 @@ export function Mascot({
   bounce = true,
 }: MascotProps) {
   const translateY = useSharedValue(0);
+  const source = getMascotImage(expression);
 
   useEffect(() => {
     if (!bounce) {
@@ -47,7 +49,16 @@ export function Mascot({
   return (
     <View style={styles.wrap}>
       <Animated.View style={animatedStyle}>
-        <DinosaurSvg expression={expression} size={size} />
+        {source ? (
+          <Image
+            source={source}
+            style={{ width: size, height: size }}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <DinosaurSvg expression={expression} size={size} />
+        )}
       </Animated.View>
     </View>
   );

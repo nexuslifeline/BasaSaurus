@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
 
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
@@ -10,6 +11,8 @@ interface PrimaryButtonProps {
   variant?: 'primary' | 'secondary' | 'accent' | 'ghost';
   disabled?: boolean;
   style?: ViewStyle;
+  /** Optional leading icon for preschool action clarity. */
+  icon?: LucideIcon;
 }
 
 const variantStyles = {
@@ -41,6 +44,7 @@ export function PrimaryButton({
   variant = 'primary',
   disabled = false,
   style,
+  icon: Icon,
 }: PrimaryButtonProps) {
   const palette = variantStyles[variant];
 
@@ -65,7 +69,12 @@ export function PrimaryButton({
           },
         ]}
       >
-        <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
+        <View style={styles.content}>
+          {Icon ? (
+            <Icon color={palette.text} size={26} strokeWidth={2.75} />
+          ) : null}
+          <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -82,6 +91,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     borderBottomWidth: 6,
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
   label: {
     fontFamily: fonts.display,

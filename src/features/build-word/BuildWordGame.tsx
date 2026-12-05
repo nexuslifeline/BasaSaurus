@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AudioButton } from '@/components/common/AudioButton';
+import { Eraser } from 'lucide-react-native';
+
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
 import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
@@ -224,6 +226,7 @@ export function BuildWordGame() {
 
           <PrimaryButton
             label="BURAHIN"
+            icon={Eraser}
             onPress={handleClear}
             variant="ghost"
             disabled={locked || showFeedback || filled.length === 0}

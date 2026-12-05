@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Map, RotateCcw } from 'lucide-react-native';
 
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
@@ -41,6 +42,7 @@ export default function ResultScreen() {
       <View style={styles.actions}>
         <PrimaryButton
           label="ULITIN"
+          icon={RotateCcw}
           onPress={() => {
             if (activity) {
               router.replace(`/game/${activity.id}`);
@@ -52,6 +54,7 @@ export default function ResultScreen() {
         />
         <PrimaryButton
           label="BUMALIK SA MAPA"
+          icon={Map}
           onPress={() => router.replace('/map')}
           variant="ghost"
         />

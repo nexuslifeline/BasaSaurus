@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Lock, Star } from 'lucide-react-native';
+import { ArrowLeft, Lock, RotateCcw, Star } from 'lucide-react-native';
 
 import { IconButton } from '@/components/common/IconButton';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
@@ -91,6 +91,7 @@ export function GuessWordLevelSelect({ onSelectLevel }: GuessWordLevelSelectProp
       {progress.unlockedGuessWordLevel > 1 ? (
         <PrimaryButton
           label="ULITIN ANG ANTAS 1"
+          icon={RotateCcw}
           onPress={() => onSelectLevel(1)}
           variant="ghost"
         />
