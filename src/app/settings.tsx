@@ -30,6 +30,7 @@ export default function SettingsScreen() {
   const {
     progress,
     setSoundEnabled,
+    setFeedbackSoundEnabled,
     setQuestionsPerRound,
     clearProgress,
   } = useProgress();
@@ -96,7 +97,12 @@ export default function SettingsScreen() {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Tunog</Text>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Bukas ang tunog</Text>
+            <View style={styles.rowCopy}>
+              <Text style={styles.rowLabel}>Bukas ang tunog</Text>
+              <Text style={styles.rowHint}>
+                Pakinggan ang pantig, salita, pangungusap, at intro ng laro
+              </Text>
+            </View>
             <Switch
               value={progress.soundEnabled}
               onValueChange={(value) => {
@@ -104,6 +110,25 @@ export default function SettingsScreen() {
               }}
               trackColor={{ false: colors.locked, true: colors.primarySoft }}
               thumbColor={progress.soundEnabled ? colors.primary : colors.cream}
+            />
+          </View>
+          <View style={styles.row}>
+            <View style={styles.rowCopy}>
+              <Text style={styles.rowLabel}>Tunog sa Tama / Mali</Text>
+              <Text style={styles.rowHint}>
+                Pakinggan ang feedback kapag tama o mali ang sagot
+              </Text>
+            </View>
+            <Switch
+              value={progress.feedbackSoundEnabled}
+              onValueChange={(value) => {
+                void setFeedbackSoundEnabled(value);
+              }}
+              disabled={!progress.soundEnabled}
+              trackColor={{ false: colors.locked, true: colors.primarySoft }}
+              thumbColor={
+                progress.feedbackSoundEnabled ? colors.primary : colors.cream
+              }
             />
           </View>
           {hasFilipinoVoice ? (
@@ -310,11 +335,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+  rowCopy: {
+    flex: 1,
+    gap: 4,
   },
   rowLabel: {
     fontFamily: fonts.bodyRegular,
     fontSize: fontSizes.md,
     color: colors.textSoft,
+  },
+  rowHint: {
+    fontFamily: fonts.bodyRegular,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+    lineHeight: 18,
   },
   stat: {
     fontFamily: fonts.bodyRegular,

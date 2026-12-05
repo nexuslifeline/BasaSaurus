@@ -23,7 +23,7 @@ interface GameIntroProps {
 }
 
 /** Brief beat after VO so the last word isn't cut off by the transition. */
-const AUTO_ADVANCE_PAUSE_MS = 150;
+const AUTO_ADVANCE_PAUSE_MS = 450;
 /** When sound is off, give kids time to read the bubble. */
 const MUTED_READ_PAUSE_MS = 2800;
 
@@ -40,15 +40,23 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
   const playGenRef = useRef(0);
   const finishedRef = useRef(false);
 
-  const finishIntro = useCallback(() => {
-    if (finishedRef.current) {
-      return;
-    }
-    finishedRef.current = true;
-    playGenRef.current += 1;
-    void stop();
-    onStart();
-  }, [onStart, stop]);
+  /** @param stopAudio — true for skip/back (cut VO); false after natural VO end. */
+  const finishIntro = useCallback(
+    (stopAudio: boolean) => {
+      if (finishedRef.current) {
+        return;
+      }
+      finishedRef.current = true;
+      playGenRef.current += 1;
+      // Avoid stop() after natural VO end — it was chopping the last phoneme
+      // as the first question appeared. Gameplay auto-play replaces audio.
+      if (stopAudio) {
+        void stop();
+      }
+      onStart();
+    },
+    [onStart, stop],
+  );
 
   const playIntro = useCallback(
     async (autoAdvance: boolean) => {
@@ -68,7 +76,7 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
         return;
       }
 
-      finishIntro();
+      finishIntro(false);
     },
     [
       finishIntro,
@@ -83,7 +91,11 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
     void playIntro(true);
     return () => {
       playGenRef.current += 1;
-      void stop();
+      // Only stop when leaving without a finished handoff (e.g. navigate away).
+      // After finishIntro(false), skipping stop here prevents a double-cut.
+      if (!finishedRef.current) {
+        void stop();
+      }
     };
   }, [playIntro, stop]);
 
@@ -153,7 +165,7 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Laktawan ang intro"
-          onPress={finishIntro}
+          onPress={() => finishIntro(true)}
           style={({ pressed }) => [
             styles.skipButton,
             pressed && styles.skipPressed,

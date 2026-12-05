@@ -32,6 +32,8 @@ export function SyllablesGame() {
     createSyllableQuestions(progress.questionsPerRound),
   );
   const lastAutoPlayedId = useRef<string | null>(null);
+  const speakSyllableRef = useRef(speakSyllable);
+  speakSyllableRef.current = speakSyllable;
 
   const {
     currentQuestion,
@@ -65,13 +67,20 @@ export function SyllablesGame() {
       return;
     }
 
-    lastAutoPlayedId.current = currentQuestion.id;
+    const questionId = currentQuestion.id;
+    const syllable = currentQuestion.syllable;
+    // Mark only when the timer fires so effect re-runs can reschedule cleanly
+    // instead of skipping forever or double-speaking and cutting the first pantig.
     const timer = setTimeout(() => {
-      void speakSyllable(currentQuestion.syllable);
-    }, 350);
+      if (lastAutoPlayedId.current === questionId) {
+        return;
+      }
+      lastAutoPlayedId.current = questionId;
+      void speakSyllableRef.current(syllable);
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback, speakSyllable]);
+  }, [currentQuestion, locked, showFeedback]);
 
   const handleAnswer = (choice: string) => {
     const result = answer(choice);

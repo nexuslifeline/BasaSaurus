@@ -31,6 +31,8 @@ export async function loadProgress(): Promise<ProgressState> {
         DEFAULT_PROGRESS.unlockedGuessWordLevel,
       questionsPerRound: normalizeQuestionsPerRound(parsed.questionsPerRound),
       soundEnabled: parsed.soundEnabled ?? DEFAULT_PROGRESS.soundEnabled,
+      feedbackSoundEnabled:
+        parsed.feedbackSoundEnabled ?? DEFAULT_PROGRESS.feedbackSoundEnabled,
       seenGameIntros: parsed.seenGameIntros ?? DEFAULT_PROGRESS.seenGameIntros,
     };
   } catch {

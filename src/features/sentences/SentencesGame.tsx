@@ -29,6 +29,8 @@ export function SentencesGame() {
     createSentenceQuestions(progress.questionsPerRound),
   );
   const lastAutoPlayedId = useRef<string | null>(null);
+  const speakSentenceRef = useRef(speakSentence);
+  speakSentenceRef.current = speakSentence;
   const {
     currentQuestion,
     progressCurrent,
@@ -64,18 +66,23 @@ export function SentencesGame() {
       return;
     }
 
-    lastAutoPlayedId.current = currentQuestion.id;
+    const questionId = currentQuestion.id;
+    const payload = {
+      audioKey: currentQuestion.audioKey,
+      fullText: currentQuestion.fullText,
+      blankSpeakText: currentQuestion.blankSpeakText,
+      mode: 'blank' as const,
+    };
     const timer = setTimeout(() => {
-      void speakSentence({
-        audioKey: currentQuestion.audioKey,
-        fullText: currentQuestion.fullText,
-        blankSpeakText: currentQuestion.blankSpeakText,
-        mode: 'blank',
-      });
-    }, 350);
+      if (lastAutoPlayedId.current === questionId) {
+        return;
+      }
+      lastAutoPlayedId.current = questionId;
+      void speakSentenceRef.current(payload);
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback, speakSentence]);
+  }, [currentQuestion, locked, showFeedback]);
 
   const handleAnswer = (choice: string) => {
     const result = answer(choice);

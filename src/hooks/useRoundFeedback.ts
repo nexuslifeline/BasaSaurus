@@ -7,6 +7,7 @@ import {
   pickIncorrectFeedback,
 } from '@/constants/messages';
 import { useAudio } from '@/hooks/useAudio';
+import { useProgress } from '@/hooks/useProgress';
 
 type ContinueFn = (wasCorrect: boolean) => void;
 
@@ -17,6 +18,7 @@ type ContinueFn = (wasCorrect: boolean) => void;
  */
 export function useRoundFeedback() {
   const { speak, stop } = useAudio();
+  const { progress } = useProgress();
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackKind, setFeedbackKind] = useState<FeedbackKind | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | undefined>();
@@ -50,7 +52,9 @@ export function useRoundFeedback() {
     setFeedbackKind(params.correct ? 'correct' : 'incorrect');
     setFeedbackMessage(message);
     setShowFeedback(true);
-    void speak(message);
+    if (progress.feedbackSoundEnabled) {
+      void speak(message);
+    }
 
     const delay = params.correct
       ? FEEDBACK_TIMING.correctMs +

@@ -34,6 +34,7 @@ interface ProgressContextValue {
     questionsCompleted: number,
   ) => Promise<void>;
   setSoundEnabled: (enabled: boolean) => Promise<void>;
+  setFeedbackSoundEnabled: (enabled: boolean) => Promise<void>;
   setQuestionsPerRound: (count: QuestionsPerRound) => Promise<void>;
   markActivityIntroSeen: (activityId: ActivityId) => Promise<void>;
   clearProgress: () => Promise<void>;
@@ -110,6 +111,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [persist, progress],
   );
 
+  const setFeedbackSoundEnabled = useCallback(
+    async (enabled: boolean) => {
+      await persist({ ...progress, feedbackSoundEnabled: enabled });
+    },
+    [persist, progress],
+  );
+
   const setQuestionsPerRound = useCallback(
     async (count: QuestionsPerRound) => {
       await persist({ ...progress, questionsPerRound: count });
@@ -134,11 +142,16 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const next = {
       ...fresh,
       soundEnabled: progress.soundEnabled,
+      feedbackSoundEnabled: progress.feedbackSoundEnabled,
       questionsPerRound: progress.questionsPerRound,
     };
     setProgress(next);
     await saveProgress(next);
-  }, [progress.questionsPerRound, progress.soundEnabled]);
+  }, [
+    progress.feedbackSoundEnabled,
+    progress.questionsPerRound,
+    progress.soundEnabled,
+  ]);
 
   const value = useMemo(
     () => ({
@@ -147,6 +160,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordActivityCompletion,
       recordGuessWordLevelCompletion,
       setSoundEnabled,
+      setFeedbackSoundEnabled,
       setQuestionsPerRound,
       markActivityIntroSeen,
       clearProgress,
@@ -157,6 +171,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordActivityCompletion,
       recordGuessWordLevelCompletion,
       setSoundEnabled,
+      setFeedbackSoundEnabled,
       setQuestionsPerRound,
       markActivityIntroSeen,
       clearProgress,

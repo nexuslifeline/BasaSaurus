@@ -26,6 +26,8 @@ export interface ProgressState {
   guessWordLevels: Record<string, GuessWordLevelProgress>;
   unlockedGuessWordLevel: WordLevelId;
   soundEnabled: boolean;
+  /** Speak "Tama!" / "Mali" on the feedback modal (default off). */
+  feedbackSoundEnabled: boolean;
   /** Questions per gameplay round (parent setting). */
   questionsPerRound: QuestionsPerRound;
   /** Activity ids that already showed Basa-Saurus's first-time intro. */
@@ -42,6 +44,7 @@ export const DEFAULT_PROGRESS: ProgressState = {
   guessWordLevels: {},
   unlockedGuessWordLevel: 1,
   soundEnabled: true,
+  feedbackSoundEnabled: true,
   questionsPerRound: DEFAULT_QUESTIONS_PER_ROUND,
   seenGameIntros: [],
 };

@@ -41,6 +41,8 @@ export function BuildWordGame() {
   const [mistakes, setMistakes] = useState(0);
   const [attemptedCurrent, setAttemptedCurrent] = useState(false);
   const lastAutoPlayedId = useRef<string | null>(null);
+  const speakWordRef = useRef(speakWord);
+  speakWordRef.current = speakWord;
 
   const current = questions[index] as BuildWordQuestion | undefined;
   const totalQuestions = questions.length;
@@ -81,13 +83,18 @@ export function BuildWordGame() {
       return;
     }
 
-    lastAutoPlayedId.current = current.id;
+    const questionId = current.id;
+    const word = current.word;
     const timer = setTimeout(() => {
-      void speakWord(current.word);
-    }, 350);
+      if (lastAutoPlayedId.current === questionId) {
+        return;
+      }
+      lastAutoPlayedId.current = questionId;
+      void speakWordRef.current(word);
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, [current, locked, showFeedback, speakWord]);
+  }, [current, locked, showFeedback]);
 
   const evaluateBuild = (builtSyllables: string[]) => {
     if (!current || locked || showFeedback) {

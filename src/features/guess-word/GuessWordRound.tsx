@@ -34,6 +34,8 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const { illustrationSize } = useContentLayout();
   const savedRef = useRef(false);
   const lastAutoPlayedId = useRef<string | null>(null);
+  const speakRef = useRef(speak);
+  speakRef.current = speak;
   const level = getWordLevel(levelId);
 
   const {
@@ -69,13 +71,17 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
       return;
     }
 
-    lastAutoPlayedId.current = currentQuestion.id;
+    const questionId = currentQuestion.id;
     const timer = setTimeout(() => {
-      void speak(GUESS_WORD_PROMPT);
-    }, 350);
+      if (lastAutoPlayedId.current === questionId) {
+        return;
+      }
+      lastAutoPlayedId.current = questionId;
+      void speakRef.current(GUESS_WORD_PROMPT);
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback, speak]);
+  }, [currentQuestion, locked, showFeedback]);
 
   useEffect(() => {
     if (!completed || savedRef.current) {

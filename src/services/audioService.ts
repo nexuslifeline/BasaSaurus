@@ -441,10 +441,9 @@ export const audioService = {
 
     const moduleId = recordedModuleForPhrase(text);
     if (moduleId != null) {
-      const played = await playModule(moduleId, text);
-      if (played) {
-        return;
-      }
+      // Have a Filipino mp3 — never English-fallback if play was interrupted/failed.
+      await playModule(moduleId, text);
+      return;
     }
 
     await speakWithFallback(text, options);
@@ -458,10 +457,8 @@ export const audioService = {
     const key = normalizeKey(syllable);
     const moduleId = syllableAudioModules[key];
     if (moduleId != null) {
-      const played = await playModule(moduleId, key);
-      if (played) {
-        return;
-      }
+      await playModule(moduleId, key);
+      return;
     }
 
     await speakWithFallback(speakTextForSyllable(syllable), options);
@@ -475,13 +472,10 @@ export const audioService = {
     const key = normalizeKey(word);
     const moduleId = wordAudioModules[key];
     if (moduleId != null) {
-      const played = await playModule(moduleId, key);
-      if (played) {
-        return;
-      }
+      await playModule(moduleId, key);
+      return;
     }
 
-    // Same pantig rules as syllable audio / generate-audio.py (paso → pah-sóh, not "pass").
     await speakWithFallback(speakTextForWord(word), options);
   },
 
@@ -497,14 +491,10 @@ export const audioService = {
     const key = normalizeKey(audioKey);
     const moduleId = introAudioModules[key];
     if (moduleId != null) {
-      const played = await playModule(
-        moduleId,
-        key,
-        options?.waitUntilDone === true,
-      );
-      if (played) {
-        return;
-      }
+      // Back/skip interrupts the intro mp3 → playModule returns false.
+      // Must NOT fall through to device TTS (English accent re-reading instructions).
+      await playModule(moduleId, key, options?.waitUntilDone === true);
+      return;
     }
 
     await speakWithFallback(fallbackText, {
@@ -533,13 +523,8 @@ export const audioService = {
         : sentenceFullAudioModules[key];
 
     if (moduleId != null) {
-      const played = await playModule(
-        moduleId,
-        `${key}-${params.mode}`,
-      );
-      if (played) {
-        return;
-      }
+      await playModule(moduleId, `${key}-${params.mode}`);
+      return;
     }
 
     await speakWithFallback(

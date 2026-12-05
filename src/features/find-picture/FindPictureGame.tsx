@@ -28,6 +28,8 @@ export function FindPictureGame() {
     createFindPictureQuestions(progress.questionsPerRound),
   );
   const lastAutoPlayedId = useRef<string | null>(null);
+  const speakWordRef = useRef(speakWord);
+  speakWordRef.current = speakWord;
   const {
     currentQuestion,
     progressCurrent,
@@ -61,13 +63,18 @@ export function FindPictureGame() {
       return;
     }
 
-    lastAutoPlayedId.current = currentQuestion.id;
+    const questionId = currentQuestion.id;
+    const word = currentQuestion.word;
     const timer = setTimeout(() => {
-      void speakWord(currentQuestion.word);
-    }, 350);
+      if (lastAutoPlayedId.current === questionId) {
+        return;
+      }
+      lastAutoPlayedId.current = questionId;
+      void speakWordRef.current(word);
+    }, 500);
 
     return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback, speakWord]);
+  }, [currentQuestion, locked, showFeedback]);
 
   const handleAnswer = (imageKey: string) => {
     const result = answer(imageKey);
