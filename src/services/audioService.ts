@@ -72,13 +72,13 @@ function stopSpeechFireAndForget(): void {
   }
 }
 
-/** Match generate-audio.py — Abakada pantig: ah/eh/ee/oh/oo (no acute ó). */
+/** Match generate-audio.py — Abakada pantig: ah/eh/ee/oh/ooh (no acute ó). */
 const FILIPINO_VOWEL_SPEAK: Record<string, string> = {
   a: 'ah',
   e: 'eh',
   i: 'ee',
   o: 'oh',
-  u: 'oo',
+  u: 'ooh',
 };
 
 function speakTextForSyllable(syllable: string): string {
@@ -98,11 +98,7 @@ function speakTextForSyllable(syllable: string): string {
     return rest ? `gui${rest}` : 'guee';
   }
 
-  // Lone U: plain "u" — bare "oo" often becomes English "ooh" on this voice.
-  if (syl === 'u') {
-    return 'u';
-  }
-
+  // Lone U → "ooh" via the vowel map (bare "u"/"uu"/"oo" → English "you").
   const last = syl[syl.length - 1];
   if (FILIPINO_VOWEL_SPEAK[last]) {
     return `${syl.slice(0, -1)}${FILIPINO_VOWEL_SPEAK[last]}`;

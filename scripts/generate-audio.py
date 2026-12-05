@@ -114,14 +114,16 @@ def slugify(value: str) -> str:
 
 
 # Global Abakada vowel map for pantig TTS only (not words/sentences):
-#   a→ah, e→eh, i→ee, o→oh, u→oo
+#   a→ah, e→eh, i→ee, o→oh, u→ooh
+# Bare "u"/"uu"/"oo" become English "you" (/ju/) on fil-PH-BlessicaNeural.
+# "ooh" is the single-pantig spelling that keeps Tagalog /u/.
 # Avoid acute ó (bó/tó/só/yó) — this voice makes those long/stressed or English-y.
 _FILIPINO_VOWEL_SPEAK = {
     "a": "ah",
     "e": "eh",
     "i": "ee",
     "o": "oh",
-    "u": "oo",
+    "u": "ooh",
 }
 
 
@@ -141,11 +143,8 @@ def speak_text_for_syllable(syllable: str) -> str:
         rest = syl[2:]
         return "guee" if not rest else f"gui{rest}"
 
-    # Lone U: plain "u" — bare "oo" often becomes English "ooh" on this voice.
-    if syl == "u":
-        return "u"
-
-    # Any pantig that ends in a/e/i/o/u uses the global vowel map.
+    # Any pantig that ends in a/e/i/o/u uses the global vowel map
+    # (lone U → "ooh", same single-pantig path as ah/eh/ee/oh).
     last = syl[-1]
     if last in _FILIPINO_VOWEL_SPEAK:
         return f"{syl[:-1]}{_FILIPINO_VOWEL_SPEAK[last]}"
@@ -266,6 +265,15 @@ async def synthesize(
     communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
     await communicate.save(str(out_path))
     return True
+
+
+async def synthesize_abakada_u(out_path: Path, *, force: bool) -> bool:
+    """Lone Abakada pantig U from scratch (same path as A/E/I/O).
+
+    One TTS token only — not trimmed from a longer word. Spelling is "ooh"
+    because bare "u"/"uu"/"oo" are read as English "you" on this voice.
+    """
+    return await synthesize(speak_text_for_syllable("u"), out_path, force=force)
 
 
 async def synthesize_intro(text: str, out_path: Path, *, force: bool) -> bool:
@@ -503,6 +511,13 @@ async def main() -> None:
         for syllable in syllables:
             slug = slugify(syllable)
             out = AUDIO_SYLLABLES / f"{slug}.mp3"
+            if slug == "u":
+                created = await synthesize_abakada_u(out, force=args.force)
+                print(
+                    f"  syl   u → ooh (Tagalog /u/, single pantig)"
+                    f"{' (new)' if created else ' (skip)'}"
+                )
+                continue
             speak = speak_text_for_syllable(syllable)
             created = await synthesize(speak, out, force=args.force)
             note = f" → {speak}" if speak != slug else ""
