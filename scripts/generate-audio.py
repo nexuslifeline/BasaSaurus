@@ -113,19 +113,16 @@ def slugify(value: str) -> str:
     return value.strip().lower().replace(" ", "-")
 
 
-def speak_text_for_word(word: str) -> str:
-    return word.strip().lower().replace("-", " ")
-
-
 # Bare pantig like "be"/"to"/"si" often get English readings from neural TTS.
 # Respell open vowels toward Abakada values:
-#   e→eh (/ɛ/), i→ih (/i/), o→ooo (pure /o/, not English "oh"/oʊ),
-#   u→oo (/u/ as in boot — never "uh"/ʌ which sounds English).
+#   e→eh (/ɛ/), i→ih (/i/),
+#   o→ short /o/ (NOT English "oh"/oʊ and NOT drawn-out "ooo"),
+#   u→ short /u/ via "ú" on CV (pú); lone u uses "oo" (never "uh"/ʌ).
 _FILIPINO_VOWEL_SPEAK = {
     "a": "ah",
     "e": "eh",
     "i": "ih",
-    "o": "ooo",
+    "o": "o",
     "u": "oo",
 }
 
@@ -135,6 +132,36 @@ def speak_text_for_syllable(syllable: str) -> str:
     syl = syllable.strip().lower()
     if not syl:
         return syl
+
+    # Tagalog G is always hard /g/ (gatas, ginto). English softens ge/gi to /dʒ/ (J).
+    # Spanish-style "gue"/"gui" keeps hard G for neural TTS (ge→gueh, gi→guih, ging→guing).
+    if syl.startswith("ge"):
+        rest = syl[2:]
+        return "gueh" if not rest else f"gue{rest}"
+    if syl.startswith("gi"):
+        rest = syl[2:]
+        return "guih" if not rest else f"gui{rest}"
+
+    # Lone O / U: plain / "oo" (accented alone often fails on this voice).
+    if syl == "o":
+        return "o"
+    if syl == "u":
+        return "oo"
+
+    # English "so" hijacks Tagalog pantig SO — force a clear Filipino /so/.
+    if syl == "so":
+        return "sóh"
+
+    # CV ending in O: acute accent keeps short Spanish/Filipino /o/ (tó, bó),
+    # avoiding English diphthong "toe" and elongated "tooo".
+    if len(syl) == 2 and syl[0].isalpha() and syl[1] == "o":
+        return f"{syl[0]}ó"
+
+    # CV ending in U: acute accent keeps short /u/ (pú), not English "poo"
+    # which swallows the next pantig (puno → "pun").
+    if len(syl) == 2 and syl[0].isalpha() and syl[1] == "u":
+        return f"{syl[0]}ú"
+
     if len(syl) == 1 and syl in _FILIPINO_VOWEL_SPEAK:
         return _FILIPINO_VOWEL_SPEAK[syl]
     if len(syl) == 2 and syl[0].isalpha() and syl[1] in _FILIPINO_VOWEL_SPEAK:
@@ -148,6 +175,43 @@ def parse_words() -> list[str]:
         text = path.read_text(encoding="utf-8")
         words.extend(re.findall(r"word:\s*'([^']+)'", text))
     return sorted(set(words), key=str.lower)
+
+
+def parse_word_syllables() -> dict[str, list[str]]:
+    """Map lowercase word → syllable list from level*.ts entries."""
+    mapping: dict[str, list[str]] = {}
+    entry_re = re.compile(
+        r"word:\s*'([^']+)'[\s\S]*?syllables:\s*\[([^\]]+)\]",
+        re.M,
+    )
+    for path in WORDS_DIR.glob("level*.ts"):
+        text = path.read_text(encoding="utf-8")
+        for word, block in entry_re.findall(text):
+            syls = re.findall(r"'([^']+)'", block)
+            if syls:
+                mapping[word.strip().lower()] = syls
+    return mapping
+
+
+_word_syllables_cache: dict[str, list[str]] | None = None
+
+
+def word_syllables_map() -> dict[str, list[str]]:
+    global _word_syllables_cache
+    if _word_syllables_cache is None:
+        _word_syllables_cache = parse_word_syllables()
+    return _word_syllables_cache
+
+
+def speak_text_for_word(
+    word: str,
+    syllables: list[str] | None = None,
+    *,
+    joiner: str = "-",
+) -> str:
+    """Natural Tagalog word for TTS (same as in a sentence). Pantig rules stay for syllables only."""
+    del syllables, joiner  # kept for call-site compatibility; unused
+    return word.strip().lower().replace("-", " ")
 
 
 def parse_sentences() -> list[dict[str, str]]:
@@ -165,7 +229,9 @@ def parse_sentences() -> list[dict[str, str]]:
     )
     sentences: list[dict[str, str]] = []
     for prefix, suffix, answer, image_key in pattern.findall(text):
-        full = f"{prefix}{answer.lower()}{suffix}"
+        # Read the answer as a normal Tagalog word inside the sentence.
+        answer_speak = speak_text_for_word(answer)
+        full = f"{prefix}{answer_speak}{suffix}"
         blank_prefix = prefix.rstrip()
         # Keep spoken suffix only when it has real words (skip lone ".").
         blank_suffix = suffix.strip()
@@ -388,6 +454,11 @@ async def main() -> None:
         help="Only generate/update syllable clips + manifest",
     )
     parser.add_argument(
+        "--words-only",
+        action="store_true",
+        help="Only generate/update word clips + manifest",
+    )
+    parser.add_argument(
         "--prompts-only",
         action="store_true",
         help="Only generate/update prompt clips + manifest",
@@ -424,18 +495,28 @@ async def main() -> None:
     intro_slugs = list(INTROS.keys())
 
     only_syllables = args.syllables_only
+    only_words = args.words_only
     only_prompts = args.prompts_only
     only_sentences = args.sentences_only
     only_intros = args.intros_only
+    only_any = (
+        only_syllables
+        or only_words
+        or only_prompts
+        or only_sentences
+        or only_intros
+    )
 
-    if not only_syllables and not only_prompts and not only_sentences and not only_intros:
+    if only_words or not only_any:
         for word in words:
             slug = slugify(word)
             out = AUDIO_WORDS / f"{slug}.mp3"
-            created = await synthesize(speak_text_for_word(word), out, force=args.force)
-            print(f"  word  {slug}{' (new)' if created else ' (skip)'}")
+            speak = speak_text_for_word(word)
+            created = await synthesize(speak, out, force=args.force)
+            note = f" → {speak}" if speak != slug else ""
+            print(f"  word  {slug}{note}{' (new)' if created else ' (skip)'}")
 
-    if not only_prompts and not only_sentences and not only_intros:
+    if only_syllables or not only_any:
         for syllable in syllables:
             slug = slugify(syllable)
             out = AUDIO_SYLLABLES / f"{slug}.mp3"
@@ -444,19 +525,19 @@ async def main() -> None:
             note = f" → {speak}" if speak != slug else ""
             print(f"  syl   {slug}{note}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_prompts and not only_sentences and not only_intros:
+    if not only_any:
         for slug, text in FEEDBACK.items():
             out = AUDIO_FEEDBACK / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  fb    {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_sentences and not only_intros:
+    if only_prompts or not only_any:
         for slug, text in PROMPTS.items():
             out = AUDIO_PROMPTS / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  prompt {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_prompts and not only_intros:
+    if only_sentences or not only_any:
         for item in sentences:
             key = item["key"]
             full_out = AUDIO_SENTENCES / f"{key}.mp3"
@@ -471,7 +552,7 @@ async def main() -> None:
             )
             print(f"  blank {key}{' (new)' if created_blank else ' (skip)'}")
 
-    if not only_syllables and not only_prompts and not only_sentences:
+    if only_intros or not only_any:
         for slug, text in INTROS.items():
             out = AUDIO_INTROS / f"{slug}.mp3"
             created = await synthesize_intro(text, out, force=args.force)

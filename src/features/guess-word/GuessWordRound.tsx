@@ -25,12 +25,15 @@ interface GuessWordRoundProps {
   questions: WordQuestion[];
 }
 
+const GUESS_WORD_PROMPT = 'Anong pangalan nito?';
+
 export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const router = useRouter();
   const { speak, stop } = useAudio();
   const { recordGuessWordLevelCompletion } = useProgress();
   const { illustrationSize } = useContentLayout();
   const savedRef = useRef(false);
+  const lastAutoPlayedId = useRef<string | null>(null);
   const level = getWordLevel(levelId);
 
   const {
@@ -55,6 +58,24 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
       void stop();
     };
   }, [stop]);
+
+  // Auto-play the question prompt each round; never speak the answer word.
+  // speak() resolves to assets/audio/prompts/anong-pangalan-nito.mp3.
+  useEffect(() => {
+    if (!currentQuestion || showFeedback || locked) {
+      return;
+    }
+    if (lastAutoPlayedId.current === currentQuestion.id) {
+      return;
+    }
+
+    lastAutoPlayedId.current = currentQuestion.id;
+    const timer = setTimeout(() => {
+      void speak(GUESS_WORD_PROMPT);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [currentQuestion, locked, showFeedback, speak]);
 
   useEffect(() => {
     if (!completed || savedRef.current) {
@@ -109,7 +130,7 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
 
       <GameBody
         prompt={
-          <QuestionCard prompt="Anong pangalan nito?">
+          <QuestionCard prompt={GUESS_WORD_PROMPT}>
             <WordIllustration
               imageKey={currentQuestion.imageKey}
               size={illustrationSize}
@@ -117,7 +138,7 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
             <View style={styles.audioRow}>
               <AudioButton
                 onPress={() => {
-                  void speak('Anong pangalan nito?');
+                  void speak(GUESS_WORD_PROMPT);
                 }}
               />
             </View>

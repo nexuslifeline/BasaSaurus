@@ -27,7 +27,7 @@ export function GameHeader({ title, current, total }: GameHeaderProps) {
         <IconButton
           icon={ArrowLeft}
           onPress={() => safeGoBack(router, '/map')}
-          accessibilityLabel="Bumalik"
+          accessibilityLabel="Bumalik sa mapa"
           color={colors.text}
         />
         <Text style={styles.title} numberOfLines={1}>

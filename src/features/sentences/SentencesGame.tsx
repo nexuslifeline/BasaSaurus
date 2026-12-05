@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AudioButton } from '@/components/common/AudioButton';
@@ -28,6 +28,7 @@ export function SentencesGame() {
   const [questions] = useState(() =>
     createSentenceQuestions(progress.questionsPerRound),
   );
+  const lastAutoPlayedId = useRef<string | null>(null);
   const {
     currentQuestion,
     progressCurrent,
@@ -53,6 +54,28 @@ export function SentencesGame() {
   });
 
   const revealed = isCorrect === true;
+
+  // Auto-play blank sentence (pause at ____); play button stays for replay.
+  useEffect(() => {
+    if (!currentQuestion || showFeedback || locked) {
+      return;
+    }
+    if (lastAutoPlayedId.current === currentQuestion.id) {
+      return;
+    }
+
+    lastAutoPlayedId.current = currentQuestion.id;
+    const timer = setTimeout(() => {
+      void speakSentence({
+        audioKey: currentQuestion.audioKey,
+        fullText: currentQuestion.fullText,
+        blankSpeakText: currentQuestion.blankSpeakText,
+        mode: 'blank',
+      });
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [currentQuestion, locked, showFeedback, speakSentence]);
 
   const handleAnswer = (choice: string) => {
     const result = answer(choice);

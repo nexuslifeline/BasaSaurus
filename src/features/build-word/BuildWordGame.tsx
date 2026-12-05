@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Eraser } from 'lucide-react-native';
 
@@ -40,6 +40,7 @@ export function BuildWordGame() {
   const [correctFirstTry, setCorrectFirstTry] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [attemptedCurrent, setAttemptedCurrent] = useState(false);
+  const lastAutoPlayedId = useRef<string | null>(null);
 
   const current = questions[index] as BuildWordQuestion | undefined;
   const totalQuestions = questions.length;
@@ -70,6 +71,23 @@ export function BuildWordGame() {
     setLocked(false);
     setAttemptedCurrent(false);
   }, [index]);
+
+  // Auto-play the target word each new question; play button stays for replay.
+  useEffect(() => {
+    if (!current || showFeedback || locked) {
+      return;
+    }
+    if (lastAutoPlayedId.current === current.id) {
+      return;
+    }
+
+    lastAutoPlayedId.current = current.id;
+    const timer = setTimeout(() => {
+      void speakWord(current.word);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [current, locked, showFeedback, speakWord]);
 
   const evaluateBuild = (builtSyllables: string[]) => {
     if (!current || locked || showFeedback) {

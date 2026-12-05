@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 
@@ -27,6 +27,7 @@ export function FindPictureGame() {
   const [questions] = useState(() =>
     createFindPictureQuestions(progress.questionsPerRound),
   );
+  const lastAutoPlayedId = useRef<string | null>(null);
   const {
     currentQuestion,
     progressCurrent,
@@ -50,6 +51,23 @@ export function FindPictureGame() {
     starsEarned,
     totalQuestions,
   });
+
+  // Auto-play the word each new question; play button stays for replay.
+  useEffect(() => {
+    if (!currentQuestion || showFeedback || locked) {
+      return;
+    }
+    if (lastAutoPlayedId.current === currentQuestion.id) {
+      return;
+    }
+
+    lastAutoPlayedId.current = currentQuestion.id;
+    const timer = setTimeout(() => {
+      void speakWord(currentQuestion.word);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [currentQuestion, locked, showFeedback, speakWord]);
 
   const handleAnswer = (imageKey: string) => {
     const result = answer(imageKey);

@@ -56,7 +56,7 @@ const FILIPINO_VOWEL_SPEAK: Record<string, string> = {
   a: 'ah',
   e: 'eh',
   i: 'ih',
-  o: 'ooo',
+  o: 'o',
   u: 'oo',
 };
 
@@ -65,6 +65,41 @@ function speakTextForSyllable(syllable: string): string {
   if (!syl) {
     return syl;
   }
+
+  // Tagalog G is always hard /g/. English softens ge/gi to /dʒ/ (J).
+  // Spanish-style "gue"/"gui" keeps hard G for neural TTS.
+  if (syl.startsWith('ge')) {
+    const rest = syl.slice(2);
+    return rest ? `gue${rest}` : 'gueh';
+  }
+  if (syl.startsWith('gi')) {
+    const rest = syl.slice(2);
+    return rest ? `gui${rest}` : 'guih';
+  }
+
+  // Lone O / U: plain / "oo" (accented alone often fails on the neural voice).
+  if (syl === 'o') {
+    return 'o';
+  }
+  if (syl === 'u') {
+    return 'oo';
+  }
+
+  // English "so" hijacks Tagalog pantig SO — force clear Filipino /so/.
+  if (syl === 'so') {
+    return 'sóh';
+  }
+
+  // CV ending in O: acute accent → short Filipino /o/ (tó), not English "toe"/"tooo".
+  if (syl.length === 2 && syl[1] === 'o') {
+    return `${syl[0]}ó`;
+  }
+
+  // CV ending in U: acute accent → short /u/ (pú), not English "poo" (puno→"pun").
+  if (syl.length === 2 && syl[1] === 'u') {
+    return `${syl[0]}ú`;
+  }
+
   if (syl.length === 1 && FILIPINO_VOWEL_SPEAK[syl]) {
     return FILIPINO_VOWEL_SPEAK[syl];
   }
@@ -72,6 +107,11 @@ function speakTextForSyllable(syllable: string): string {
     return `${syl[0]}${FILIPINO_VOWEL_SPEAK[syl[1]]}`;
   }
   return syl;
+}
+
+/** Match generate-audio.py speak_text_for_word — natural Tagalog (not pantig-joined). */
+function speakTextForWord(word: string): string {
+  return word.trim().toLowerCase().replace(/-/g, ' ');
 }
 
 function normalizeKey(value: string): string {
@@ -150,8 +190,48 @@ async function playModule(
     await stopSound();
     await Speech.stop();
 
-    const player = createAudioPlayer(moduleId);
+    // Wait until the asset is loaded before play() — otherwise some pantig
+    // clips (esp. short ones) can start “silently” and never audibly play.
+    const player = createAudioPlayer(moduleId, { updateInterval: 100 });
+    player.volume = 1;
     currentPlayer = player;
+
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const finish = (err?: Error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timeout);
+        if (err) {
+          reject(err);
+        } else {
+          resolve();
+        }
+      };
+
+      const timeout = setTimeout(() => {
+        finish(new Error(`Timed out loading audio for "${label}"`));
+      }, 4000);
+
+      if (player.isLoaded) {
+        finish();
+        return;
+      }
+
+      player.addListener('playbackStatusUpdate', (status) => {
+        if (status.isLoaded) {
+          finish();
+        }
+      });
+    });
+
+    if (currentPlayer !== player) {
+      releasePlayer(player);
+      return false;
+    }
+
     player.play();
 
     if (!waitUntilDone) {
@@ -330,7 +410,8 @@ export const audioService = {
       }
     }
 
-    await speakWithFallback(word, options);
+    // Same pantig rules as syllable audio / generate-audio.py (paso → pah-sóh, not "pass").
+    await speakWithFallback(speakTextForWord(word), options);
   },
 
   async speakIntro(

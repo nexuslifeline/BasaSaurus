@@ -31,7 +31,7 @@ export function GuessWordLevelSelect({ onSelectLevel }: GuessWordLevelSelectProp
         <IconButton
           icon={ArrowLeft}
           onPress={() => safeGoBack(router, '/map')}
-          accessibilityLabel="Bumalik"
+          accessibilityLabel="Bumalik sa mapa"
         />
         <Text style={styles.topTitle}>Hulaan ang Salita</Text>
         <View style={styles.topSpacer} />
