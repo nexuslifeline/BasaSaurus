@@ -46,8 +46,6 @@ let currentPlayer: AudioPlayer | null = null;
 let playbackDoneResolve: (() => void) | null = null;
 /** Bumped on every new speak/stop so in-flight loads never play or clear a newer clip. */
 let playEpoch = 0;
-/** Serialize play/stop so overlapping taps don't abandon both clips. */
-let playGate: Promise<void> = Promise.resolve();
 
 function resolvePlaybackDone() {
   const resolve = playbackDoneResolve;
@@ -66,23 +64,15 @@ function isCurrentEpoch(epoch: number): boolean {
   return epoch === playEpoch;
 }
 
-async function withPlayGate<T>(work: () => Promise<T>): Promise<T> {
-  let release!: () => void;
-  const previous = playGate;
-  playGate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await previous.catch(() => {
-    // ignore prior failures — gate must keep moving
-  });
+function stopSpeechFireAndForget(): void {
   try {
-    return await work();
-  } finally {
-    release();
+    void Speech.stop();
+  } catch {
+    // ignore
   }
 }
 
-/** Match generate-audio.py — Abakada pantig vowels: ah/eh/ee/oh/oo. */
+/** Match generate-audio.py — Abakada pantig: ah/eh/ee/oh/oo (no acute ó). */
 const FILIPINO_VOWEL_SPEAK: Record<string, string> = {
   a: 'ah',
   e: 'eh',
@@ -106,6 +96,11 @@ function speakTextForSyllable(syllable: string): string {
   if (syl.startsWith('gi')) {
     const rest = syl.slice(2);
     return rest ? `gui${rest}` : 'guee';
+  }
+
+  // Lone U: plain "u" — bare "oo" often becomes English "ooh" on this voice.
+  if (syl === 'u') {
+    return 'u';
   }
 
   const last = syl[syl.length - 1];
@@ -194,11 +189,7 @@ function stopSoundSync(): void {
 async function interruptPlayback(): Promise<void> {
   nextPlayEpoch();
   stopSoundSync();
-  try {
-    await Speech.stop();
-  } catch {
-    // ignore
-  }
+  stopSpeechFireAndForget();
 }
 
 async function waitUntilPlayerLoaded(
@@ -206,7 +197,7 @@ async function waitUntilPlayerLoaded(
   label: string,
   epoch: number,
 ): Promise<void> {
-  if (player.isLoaded) {
+  if (player.isLoaded || !isCurrentEpoch(epoch)) {
     return;
   }
 
@@ -220,6 +211,7 @@ async function waitUntilPlayerLoaded(
       }
       settled = true;
       clearTimeout(timeout);
+      clearInterval(poll);
       try {
         subscription?.remove();
       } catch {
@@ -234,14 +226,17 @@ async function waitUntilPlayerLoaded(
 
     const timeout = setTimeout(() => {
       finish(new Error(`Timed out loading audio for "${label}"`));
-    }, 4000);
+    }, 2500);
+
+    // Tight poll so a newer tap can abort without waiting for status ticks.
+    const poll = setInterval(() => {
+      if (!isCurrentEpoch(epoch) || player.isLoaded) {
+        finish();
+      }
+    }, 16);
 
     subscription = player.addListener('playbackStatusUpdate', (status) => {
-      if (!isCurrentEpoch(epoch)) {
-        finish();
-        return;
-      }
-      if (status.isLoaded) {
+      if (!isCurrentEpoch(epoch) || status.isLoaded) {
         finish();
       }
     });
@@ -258,85 +253,79 @@ async function playModule(
   waitUntilDone = false,
 ): Promise<boolean> {
   const epoch = nextPlayEpoch();
+  // Cut any current clip immediately so the new tap isn't stuck behind a load gate.
+  stopSoundSync();
+  stopSpeechFireAndForget();
 
-  return withPlayGate(async () => {
-    // A newer speak/stop won while we waited for the gate.
+  if (!isCurrentEpoch(epoch)) {
+    return false;
+  }
+
+  try {
+    await ensureAudioMode();
+
     if (!isCurrentEpoch(epoch)) {
       return false;
     }
 
-    try {
-      await ensureAudioMode();
-      stopSoundSync();
-      try {
-        await Speech.stop();
-      } catch {
-        // ignore
-      }
+    // Faster status ticks → quicker isLoaded / didJustFinish.
+    const player = createAudioPlayer(moduleId, { updateInterval: 50 });
+    player.volume = 1;
+    currentPlayer = player;
 
-      if (!isCurrentEpoch(epoch)) {
-        return false;
-      }
+    await waitUntilPlayerLoaded(player, label, epoch);
 
-      // Wait until loaded before play() — short pantig can otherwise "play" silently.
-      const player = createAudioPlayer(moduleId, { updateInterval: 100 });
-      player.volume = 1;
-      currentPlayer = player;
-
-      await waitUntilPlayerLoaded(player, label, epoch);
-
-      if (!isCurrentEpoch(epoch) || currentPlayer !== player) {
-        releasePlayer(player);
-        if (currentPlayer === player) {
-          currentPlayer = null;
-        }
-        return false;
-      }
-
-      const clearIfCurrent = () => {
-        if (!isCurrentEpoch(epoch)) {
-          return;
-        }
-        if (currentPlayer === player) {
-          currentPlayer = null;
-        }
-        releasePlayer(player);
-        resolvePlaybackDone();
-      };
-
-      player.addListener('playbackStatusUpdate', (status) => {
-        if (status.didJustFinish) {
-          clearIfCurrent();
-        }
-      });
-
-      player.play();
-
-      if (!waitUntilDone) {
-        return true;
-      }
-
-      if (!isCurrentEpoch(epoch)) {
-        return false;
-      }
-
-      await new Promise<void>((resolve) => {
-        playbackDoneResolve = resolve;
-      });
-
-      return isCurrentEpoch(epoch);
-    } catch (error) {
-      if (__DEV__) {
-        console.warn(`[audio] mp3 play failed for "${label}"`, error);
-      }
-      if (currentPlayer) {
-        const abandoned = currentPlayer;
+    if (!isCurrentEpoch(epoch) || currentPlayer !== player) {
+      releasePlayer(player);
+      if (currentPlayer === player) {
         currentPlayer = null;
-        releasePlayer(abandoned);
       }
       return false;
     }
-  });
+
+    const clearIfCurrent = () => {
+      if (!isCurrentEpoch(epoch)) {
+        return;
+      }
+      if (currentPlayer === player) {
+        currentPlayer = null;
+      }
+      releasePlayer(player);
+      resolvePlaybackDone();
+    };
+
+    player.addListener('playbackStatusUpdate', (status) => {
+      if (status.didJustFinish) {
+        clearIfCurrent();
+      }
+    });
+
+    player.play();
+
+    if (!waitUntilDone) {
+      return true;
+    }
+
+    if (!isCurrentEpoch(epoch)) {
+      return false;
+    }
+
+    await new Promise<void>((resolve) => {
+      playbackDoneResolve = resolve;
+    });
+
+    return isCurrentEpoch(epoch);
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(`[audio] mp3 play failed for "${label}"`, error);
+    }
+    if (currentPlayer) {
+      const abandoned = currentPlayer;
+      currentPlayer = null;
+      releasePlayer(abandoned);
+    }
+    return false;
+  }
 }
 
 async function resolveFilipinoVoice(): Promise<ResolvedVoice> {
@@ -384,66 +373,55 @@ async function speakWithFallback(
   }
 
   const epoch = nextPlayEpoch();
+  stopSoundSync();
+  stopSpeechFireAndForget();
 
-  await withPlayGate(async () => {
+  if (!isCurrentEpoch(epoch)) {
+    return;
+  }
+
+  try {
+    const resolved = await resolveFilipinoVoice();
+
     if (!isCurrentEpoch(epoch)) {
       return;
     }
 
-    try {
-      stopSoundSync();
-      try {
-        await Speech.stop();
-      } catch {
-        // ignore
-      }
-
-      if (!isCurrentEpoch(epoch)) {
-        return;
-      }
-
-      const resolved = await resolveFilipinoVoice();
-
-      if (!isCurrentEpoch(epoch)) {
-        return;
-      }
-
-      if (__DEV__ && !resolved.isFilipino) {
-        console.warn(
-          `[audio] No Filipino system voice; using device TTS for "${text}"`,
-        );
-      }
-
-      const speakArgs = {
-        language: options.language ?? resolved.language,
-        voice: resolved.voice,
-        rate: options.rate ?? 0.85,
-        pitch: 1.05,
-      };
-
-      if (!options.waitUntilDone) {
-        Speech.speak(text, {
-          ...speakArgs,
-          onError: () => {
-            // Graceful no-op if speech engine fails.
-          },
-        });
-        return;
-      }
-
-      await new Promise<void>((resolve) => {
-        playbackDoneResolve = resolve;
-        Speech.speak(text, {
-          ...speakArgs,
-          onDone: () => resolvePlaybackDone(),
-          onStopped: () => resolvePlaybackDone(),
-          onError: () => resolvePlaybackDone(),
-        });
-      });
-    } catch {
-      // Swallow — audio is optional for gameplay.
+    if (__DEV__ && !resolved.isFilipino) {
+      console.warn(
+        `[audio] No Filipino system voice; using device TTS for "${text}"`,
+      );
     }
-  });
+
+    const speakArgs = {
+      language: options.language ?? resolved.language,
+      voice: resolved.voice,
+      rate: options.rate ?? 0.85,
+      pitch: 1.05,
+    };
+
+    if (!options.waitUntilDone) {
+      Speech.speak(text, {
+        ...speakArgs,
+        onError: () => {
+          // Graceful no-op if speech engine fails.
+        },
+      });
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      playbackDoneResolve = resolve;
+      Speech.speak(text, {
+        ...speakArgs,
+        onDone: () => resolvePlaybackDone(),
+        onStopped: () => resolvePlaybackDone(),
+        onError: () => resolvePlaybackDone(),
+      });
+    });
+  } catch {
+    // Swallow — audio is optional for gameplay.
+  }
 }
 
 function recordedModuleForPhrase(text: string): number | undefined {

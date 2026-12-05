@@ -14,7 +14,7 @@ export const FEEDBACK_TIMING = {
 } as const;
 
 /** Parent setting: how many questions each gameplay round uses. */
-export const QUESTIONS_PER_ROUND_OPTIONS = [5, 10, 15, 20] as const;
+export const QUESTIONS_PER_ROUND_OPTIONS = [5, 10, 15, 20, 25] as const;
 export type QuestionsPerRound = (typeof QUESTIONS_PER_ROUND_OPTIONS)[number];
 export const DEFAULT_QUESTIONS_PER_ROUND: QuestionsPerRound = 10;
 

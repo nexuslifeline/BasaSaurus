@@ -115,6 +115,7 @@ def slugify(value: str) -> str:
 
 # Global Abakada vowel map for pantig TTS only (not words/sentences):
 #   a→ah, e→eh, i→ee, o→oh, u→oo
+# Avoid acute ó (bó/tó/só/yó) — this voice makes those long/stressed or English-y.
 _FILIPINO_VOWEL_SPEAK = {
     "a": "ah",
     "e": "eh",
@@ -139,6 +140,10 @@ def speak_text_for_syllable(syllable: str) -> str:
     if syl.startswith("gi"):
         rest = syl[2:]
         return "guee" if not rest else f"gui{rest}"
+
+    # Lone U: plain "u" — bare "oo" often becomes English "ooh" on this voice.
+    if syl == "u":
+        return "u"
 
     # Any pantig that ends in a/e/i/o/u uses the global vowel map.
     last = syl[-1]

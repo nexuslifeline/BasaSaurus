@@ -22,7 +22,7 @@ export const consonantFamilies = [
   'Y',
 ] as const;
 
-/** 5 vowels + 14×5 CV = 75 pantig — enough for 5/10/15/20-question rounds. */
+/** 5 vowels + 14×5 CV = 75 pantig — enough for 5/10/15/20/25-question rounds. */
 export const syllableCatalog: string[] = [
   ...vowelSet,
   ...consonantFamilies.flatMap((consonant) =>
