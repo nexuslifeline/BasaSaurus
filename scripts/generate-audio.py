@@ -36,10 +36,15 @@ AUDIO_SYLLABLES = ROOT / "assets" / "audio" / "syllables"
 AUDIO_FEEDBACK = ROOT / "assets" / "audio" / "feedback"
 AUDIO_PROMPTS = ROOT / "assets" / "audio" / "prompts"
 AUDIO_SENTENCES = ROOT / "assets" / "audio" / "sentences"
+AUDIO_INTROS = ROOT / "assets" / "audio" / "intros"
 MANIFEST = ROOT / "src" / "audio" / "audioManifest.ts"
 
 VOICE = "fil-PH-BlessicaNeural"
 RATE = "-10%"
+# Basa-Saurus child voice: mild pitch lift, slower pace (not hyper-cute / rushed).
+INTRO_VOICE = "fil-PH-BlessicaNeural"
+INTRO_RATE = "-22%"
+INTRO_PITCH = "+22Hz"
 # Clear gap at the missing word so 4–6 year olds hear the blank.
 BLANK_PAUSE_MS = 600
 
@@ -77,6 +82,34 @@ PROMPTS = {
     "alin-ang-larawan-nito": "Alin ang larawan nito?",
     "basahin-tapos-piliin": "Basahin, tapos piliin",
     "buoin-ang-salita": "Buoin ang salita",
+}
+
+# Shared greeting + encourage, then per-game steps (ages 4–6).
+INTRO_GREETING = (
+    "Ako si Basa-Saurus! Tara, maglaro tayo para matuto kang magbasa!"
+)
+
+INTROS = {
+    "intro-syllables": (
+        f"{INTRO_GREETING} Sa laro na ito, pakinggan mo ang pantig. "
+        "Tapos, piliin ang tamang pantig."
+    ),
+    "intro-build-word": (
+        f"{INTRO_GREETING} Ayusin mo ang mga pantig "
+        "para mabuo ang salita ayon sa larawan."
+    ),
+    "intro-guess-word": (
+        f"{INTRO_GREETING} Tingnan ang larawan at piliin "
+        "ang tamang salita na tumutukoy sa pangalan ng larawan."
+    ),
+    "intro-find-picture": (
+        f"{INTRO_GREETING} Pakinggan mo ang salita "
+        "at piliin ang tamang larawan."
+    ),
+    "intro-sentences": (
+        f"{INTRO_GREETING} Basahin ang pangungusap o pakinggan ito "
+        "upang mahanap ang nawawalang salita sa patlang."
+    ),
 }
 
 
@@ -148,13 +181,33 @@ def all_syllables() -> list[str]:
     return sorted(parse_syllables_from_words() | abakada_syllable_catalog(), key=str.lower)
 
 
-async def synthesize(text: str, out_path: Path, *, force: bool) -> bool:
+async def synthesize(
+    text: str,
+    out_path: Path,
+    *,
+    force: bool,
+    voice: str = VOICE,
+    rate: str = RATE,
+    pitch: str = "+0Hz",
+) -> bool:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if out_path.exists() and out_path.stat().st_size > 0 and not force:
         return False
-    communicate = edge_tts.Communicate(text, VOICE, rate=RATE)
+    communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
     await communicate.save(str(out_path))
     return True
+
+
+async def synthesize_intro(text: str, out_path: Path, *, force: bool) -> bool:
+    """Filipino neural TTS pitched up to sound more like a small child (Basa-Saurus)."""
+    return await synthesize(
+        text,
+        out_path,
+        force=force,
+        voice=INTRO_VOICE,
+        rate=INTRO_RATE,
+        pitch=INTRO_PITCH,
+    )
 
 
 def _run_ffmpeg(args: list[str]) -> None:
@@ -255,6 +308,7 @@ def write_manifest(
     prompt_slugs: list[str],
     sentence_full_slugs: list[str],
     sentence_blank_slugs: list[str],
+    intro_slugs: list[str],
 ) -> None:
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -280,6 +334,11 @@ def write_manifest(
     lines.append("export const promptAudioModules: Record<string, number> = {")
     for slug in prompt_slugs:
         lines.append(f"  '{slug}': require('../../assets/audio/prompts/{slug}.mp3'),")
+    lines.append("};")
+    lines.append("")
+    lines.append("export const introAudioModules: Record<string, number> = {")
+    for slug in intro_slugs:
+        lines.append(f"  '{slug}': require('../../assets/audio/intros/{slug}.mp3'),")
     lines.append("};")
     lines.append("")
     lines.append("export const sentenceFullAudioModules: Record<string, number> = {")
@@ -317,6 +376,11 @@ async def main() -> None:
         action="store_true",
         help="Only generate/update sentence clips + manifest",
     )
+    parser.add_argument(
+        "--intros-only",
+        action="store_true",
+        help="Only generate/update Basa-Saurus intro clips + manifest",
+    )
     args = parser.parse_args()
 
     words = parse_words()
@@ -324,10 +388,11 @@ async def main() -> None:
     sentences = parse_sentences()
 
     print(f"Voice: {VOICE} @ {RATE}")
+    print(f"Intro voice: {INTRO_VOICE} @ {INTRO_RATE} pitch {INTRO_PITCH}")
     print(
         f"Words: {len(words)} | Syllables: {len(syllables)} | "
         f"Feedback: {len(FEEDBACK)} | Prompts: {len(PROMPTS)} | "
-        f"Sentences: {len(sentences)}"
+        f"Sentences: {len(sentences)} | Intros: {len(INTROS)}"
     )
 
     word_slugs = [slugify(word) for word in words]
@@ -335,38 +400,40 @@ async def main() -> None:
     feedback_slugs = list(FEEDBACK.keys())
     prompt_slugs = list(PROMPTS.keys())
     sentence_slugs = [item["key"] for item in sentences]
+    intro_slugs = list(INTROS.keys())
 
     only_syllables = args.syllables_only
     only_prompts = args.prompts_only
     only_sentences = args.sentences_only
+    only_intros = args.intros_only
 
-    if not only_syllables and not only_prompts and not only_sentences:
+    if not only_syllables and not only_prompts and not only_sentences and not only_intros:
         for word in words:
             slug = slugify(word)
             out = AUDIO_WORDS / f"{slug}.mp3"
             created = await synthesize(speak_text_for_word(word), out, force=args.force)
             print(f"  word  {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_prompts and not only_sentences:
+    if not only_prompts and not only_sentences and not only_intros:
         for syllable in syllables:
             slug = slugify(syllable)
             out = AUDIO_SYLLABLES / f"{slug}.mp3"
             created = await synthesize(syllable.lower(), out, force=args.force)
             print(f"  syl   {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_prompts and not only_sentences:
+    if not only_syllables and not only_prompts and not only_sentences and not only_intros:
         for slug, text in FEEDBACK.items():
             out = AUDIO_FEEDBACK / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  fb    {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_sentences:
+    if not only_syllables and not only_sentences and not only_intros:
         for slug, text in PROMPTS.items():
             out = AUDIO_PROMPTS / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  prompt {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_prompts:
+    if not only_syllables and not only_prompts and not only_intros:
         for item in sentences:
             key = item["key"]
             full_out = AUDIO_SENTENCES / f"{key}.mp3"
@@ -380,6 +447,12 @@ async def main() -> None:
                 force=args.force,
             )
             print(f"  blank {key}{' (new)' if created_blank else ' (skip)'}")
+
+    if not only_syllables and not only_prompts and not only_sentences:
+        for slug, text in INTROS.items():
+            out = AUDIO_INTROS / f"{slug}.mp3"
+            created = await synthesize_intro(text, out, force=args.force)
+            print(f"  intro {slug}{' (new)' if created else ' (skip)'}")
 
     existing_words = sorted({p.stem for p in AUDIO_WORDS.glob("*.mp3")} | set(word_slugs))
     existing_syllables = sorted({p.stem for p in AUDIO_SYLLABLES.glob("*.mp3")} | set(syllable_slugs))
@@ -400,6 +473,7 @@ async def main() -> None:
         }
         | set(sentence_slugs)
     )
+    existing_intros = sorted({p.stem for p in AUDIO_INTROS.glob("*.mp3")} | set(intro_slugs))
     write_manifest(
         existing_words,
         existing_syllables,
@@ -407,6 +481,7 @@ async def main() -> None:
         existing_prompts,
         existing_sentence_full,
         existing_sentence_blank,
+        existing_intros,
     )
     print(f"Wrote manifest: {MANIFEST.relative_to(ROOT)}")
     print("Done.")

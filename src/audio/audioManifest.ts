@@ -285,6 +285,14 @@ export const promptAudioModules: Record<string, number> = {
   'pakinggan-tapos-piliin': require('../../assets/audio/prompts/pakinggan-tapos-piliin.mp3'),
 };
 
+export const introAudioModules: Record<string, number> = {
+  'intro-build-word': require('../../assets/audio/intros/intro-build-word.mp3'),
+  'intro-find-picture': require('../../assets/audio/intros/intro-find-picture.mp3'),
+  'intro-guess-word': require('../../assets/audio/intros/intro-guess-word.mp3'),
+  'intro-sentences': require('../../assets/audio/intros/intro-sentences.mp3'),
+  'intro-syllables': require('../../assets/audio/intros/intro-syllables.mp3'),
+};
+
 export const sentenceFullAudioModules: Record<string, number> = {
   'aso': require('../../assets/audio/sentences/aso.mp3'),
   'baka': require('../../assets/audio/sentences/baka.mp3'),

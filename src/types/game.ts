@@ -6,7 +6,8 @@ export type MascotExpression =
   | 'thinking'
   | 'surprised'
   | 'celebrating'
-  | 'encouraging';
+  | 'encouraging'
+  | 'waving';
 
 export type AnswerState = 'idle' | 'correct' | 'incorrect';
 

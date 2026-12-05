@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
+import { useContentLayout } from '@/hooks/useContentLayout';
 
 interface QuestionCardProps {
   prompt?: string;
@@ -11,8 +12,10 @@ interface QuestionCardProps {
 }
 
 export function QuestionCard({ prompt, children }: QuestionCardProps) {
+  const { isLandscape } = useContentLayout();
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isLandscape && styles.cardLandscape]}>
       {prompt ? <Text style={styles.prompt}>{prompt}</Text> : null}
       <View style={styles.body}>{children}</View>
     </View>
@@ -33,6 +36,10 @@ const styles = StyleSheet.create({
     elevation: 4,
     minHeight: 220,
     justifyContent: 'center',
+  },
+  cardLandscape: {
+    minHeight: 0,
+    padding: spacing.md,
   },
   prompt: {
     fontFamily: fonts.heading,

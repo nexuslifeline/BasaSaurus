@@ -3,19 +3,23 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ContentFrame } from '@/components/common/ContentFrame';
 import { colors } from '@/constants/colors';
 import { spacing } from '@/constants/spacing';
 
 interface ScreenProps {
-  children: ReactNode;
+  children?: ReactNode;
   style?: ViewStyle;
   edges?: ('top' | 'right' | 'bottom' | 'left')[];
+  /** Cap/center content for tablet. Default true. */
+  constrainContent?: boolean;
 }
 
 export function Screen({
   children,
   style,
   edges = ['top', 'left', 'right', 'bottom'],
+  constrainContent = true,
 }: ScreenProps) {
   return (
     <LinearGradient
@@ -26,7 +30,7 @@ export function Screen({
       <SafeAreaView edges={edges} style={[styles.safe, style]}>
         <View style={styles.decorTop} />
         <View style={styles.decorBottom} />
-        {children}
+        {constrainContent ? <ContentFrame>{children}</ContentFrame> : children}
       </SafeAreaView>
     </LinearGradient>
   );

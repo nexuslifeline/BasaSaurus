@@ -1,33 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-
-import { AudioButton } from '@/components/common/AudioButton';
 import { Eraser } from 'lucide-react-native';
 
+import { AudioButton } from '@/components/common/AudioButton';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
 import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
+import { GameBody } from '@/components/game/GameBody';
 import { GameHeader } from '@/components/game/GameHeader';
 import { QuestionCard } from '@/components/game/QuestionCard';
 import { WordIllustration } from '@/components/illustrations/WordIllustration';
-import { Mascot } from '@/components/mascot/Mascot';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { createBuildWordQuestions, type BuildWordQuestion } from '@/data/buildWords';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import { calculateStars } from '@/utils/scoring';
 
 /**
  * Image → arrange pantig in order.
- * Fills auto-check when the last slot is filled; bank stays separated at the bottom.
+ * Fills auto-check when the last slot is filled; bank stays separated.
  */
 export function BuildWordGame() {
   const { speakWord } = useAudio();
   const { progress } = useProgress();
+  const { illustrationSize, isLandscape } = useContentLayout();
   const [questions] = useState(() =>
     createBuildWordQuestions(progress.questionsPerRound),
   );
@@ -152,6 +153,8 @@ export function BuildWordGame() {
     return null;
   }
 
+  const artSize = isLandscape ? Math.min(illustrationSize, 96) : 110;
+
   return (
     <Screen>
       <GameHeader
@@ -160,79 +163,72 @@ export function BuildWordGame() {
         total={totalQuestions}
       />
 
-      <View style={styles.body}>
-        <Mascot
-          expression={
-            feedbackKind === 'correct'
-              ? 'celebrating'
-              : feedbackKind === 'incorrect'
-                ? 'encouraging'
-                : 'thinking'
-          }
-          size={72}
-          bounce={!locked}
-        />
+      <GameBody
+        prompt={
+          <>
+            <QuestionCard prompt="Ayusin ang mga pantig">
+              <WordIllustration imageKey={current.imageKey} size={artSize} />
+              {feedbackKind === 'correct' ? (
+                <Text style={styles.revealedWord}>{current.word}</Text>
+              ) : null}
+              <View style={styles.audioRow}>
+                <AudioButton
+                  onPress={() => {
+                    void speakWord(current.word);
+                  }}
+                />
+              </View>
+            </QuestionCard>
 
-        <QuestionCard prompt="Ayusin ang mga pantig">
-          <WordIllustration imageKey={current.imageKey} size={110} />
-          {feedbackKind === 'correct' ? (
-            <Text style={styles.revealedWord}>{current.word}</Text>
-          ) : null}
-          <View style={styles.audioRow}>
-            <AudioButton
-              onPress={() => {
-                void speakWord(current.word);
-              }}
+            <View style={styles.answerZone}>
+              <Text style={styles.zoneLabel}>Iyong sagot</Text>
+              <View style={styles.slots}>
+                {current.syllables.map((_, slotIndex) => {
+                  const value = filled[slotIndex];
+                  return (
+                    <Pressable
+                      key={`slot-${slotIndex}`}
+                      disabled={value == null || locked || showFeedback}
+                      onPress={() => handleRemoveFromSlot(slotIndex)}
+                      style={[styles.slot, value != null && styles.slotFilled]}
+                    >
+                      <Text style={styles.slotText}>{value ?? '·'}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </>
+        }
+        choices={
+          <View style={styles.pickerZone}>
+            <Text style={styles.zoneLabel}>Pumili ng pantig</Text>
+            <View style={styles.bank}>
+              {current.bank.map((syllable, bankIndex) => {
+                const used = usedBankIndexes.includes(bankIndex);
+                return (
+                  <Pressable
+                    key={`bank-${bankIndex}-${syllable}`}
+                    disabled={used || locked || showFeedback}
+                    onPress={() => handlePickSyllable(syllable, bankIndex)}
+                    style={[styles.bankChip, used && styles.bankUsed]}
+                  >
+                    <Text style={styles.bankText}>{syllable}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <PrimaryButton
+              label="BURAHIN"
+              icon={Eraser}
+              onPress={handleClear}
+              variant="ghost"
+              disabled={locked || showFeedback || filled.length === 0}
             />
           </View>
-        </QuestionCard>
-
-        <View style={styles.answerZone}>
-          <Text style={styles.zoneLabel}>Iyong sagot</Text>
-          <View style={styles.slots}>
-            {current.syllables.map((_, slotIndex) => {
-              const value = filled[slotIndex];
-              return (
-                <Pressable
-                  key={`slot-${slotIndex}`}
-                  disabled={value == null || locked || showFeedback}
-                  onPress={() => handleRemoveFromSlot(slotIndex)}
-                  style={[styles.slot, value != null && styles.slotFilled]}
-                >
-                  <Text style={styles.slotText}>{value ?? '·'}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.pickerZone}>
-          <Text style={styles.zoneLabel}>Pumili ng pantig</Text>
-          <View style={styles.bank}>
-            {current.bank.map((syllable, bankIndex) => {
-              const used = usedBankIndexes.includes(bankIndex);
-              return (
-                <Pressable
-                  key={`bank-${bankIndex}-${syllable}`}
-                  disabled={used || locked || showFeedback}
-                  onPress={() => handlePickSyllable(syllable, bankIndex)}
-                  style={[styles.bankChip, used && styles.bankUsed]}
-                >
-                  <Text style={styles.bankText}>{syllable}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <PrimaryButton
-            label="BURAHIN"
-            icon={Eraser}
-            onPress={handleClear}
-            variant="ghost"
-            disabled={locked || showFeedback || filled.length === 0}
-          />
-        </View>
-      </View>
+        }
+      />
 
       <FeedbackOverlay
         visible={showFeedback}
@@ -244,10 +240,6 @@ export function BuildWordGame() {
 }
 
 const styles = StyleSheet.create({
-  body: {
-    flex: 1,
-    gap: spacing.sm,
-  },
   revealedWord: {
     marginTop: spacing.sm,
     fontFamily: fonts.reading,
@@ -259,7 +251,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   answerZone: {
-    marginTop: spacing.md,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
     borderRadius: radii.lg,
@@ -273,6 +264,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: fontSizes.sm,
     color: colors.textSoft,
+    textAlign: 'center',
   },
   slots: {
     flexDirection: 'row',
@@ -302,11 +294,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   pickerZone: {
-    marginTop: 'auto',
-    paddingTop: spacing.lg,
     gap: spacing.md,
-    borderTopWidth: 2,
-    borderTopColor: colors.cream,
+    justifyContent: 'center',
   },
   bank: {
     flexDirection: 'row',

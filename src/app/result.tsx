@@ -11,9 +11,11 @@ import { mascotMessages } from '@/constants/messages';
 import { spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { getActivityById } from '@/data/activities';
+import { useContentLayout } from '@/hooks/useContentLayout';
 
 export default function ResultScreen() {
   const router = useRouter();
+  const { introMascotSize, isLandscape } = useContentLayout();
   const params = useLocalSearchParams<{
     activity?: string;
     stars?: string;
@@ -26,20 +28,24 @@ export default function ResultScreen() {
 
   return (
     <Screen>
-      <View style={styles.content}>
-        <Text style={styles.title}>Ang galing mo!</Text>
-        <Text style={styles.subtitle}>
-          {levelLabel
-            ? `${activity?.title ?? 'Hulaan ang Salita'} · ${levelLabel}`
-            : (activity?.title ?? 'Natapos ang laro')}
-        </Text>
+      <View style={[styles.content, isLandscape && styles.contentLandscape]}>
+        <View style={styles.copy}>
+          <Text style={[styles.title, isLandscape && styles.titleLandscape]}>
+            Ang galing mo!
+          </Text>
+          <Text style={styles.subtitle}>
+            {levelLabel
+              ? `${activity?.title ?? 'Hulaan ang Salita'} · ${levelLabel}`
+              : (activity?.title ?? 'Natapos ang laro')}
+          </Text>
+          <Text style={styles.message}>{mascotMessages.celebrate}</Text>
+          <StarReward count={Math.min(3, Math.max(1, stars))} />
+        </View>
 
-        <Mascot expression="celebrating" size={170} />
-        <Text style={styles.message}>{mascotMessages.celebrate}</Text>
-        <StarReward count={Math.min(3, Math.max(1, stars))} />
+        <Mascot expression="celebrating" size={introMascotSize} />
       </View>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, isLandscape && styles.actionsLandscape]}>
         <PrimaryButton
           label="ULITIN"
           icon={RotateCcw}
@@ -51,12 +57,14 @@ export default function ResultScreen() {
             }
           }}
           variant="secondary"
+          style={isLandscape ? styles.actionHalf : undefined}
         />
         <PrimaryButton
           label="BUMALIK SA MAPA"
           icon={Map}
           onPress={() => router.replace('/map')}
           variant="ghost"
+          style={isLandscape ? styles.actionHalf : undefined}
         />
       </View>
     </Screen>
@@ -70,11 +78,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
+  contentLandscape: {
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  copy: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    maxWidth: 420,
+  },
   title: {
     fontFamily: fonts.display,
     fontSize: fontSizes.hero,
     color: colors.text,
     textAlign: 'center',
+  },
+  titleLandscape: {
+    fontSize: fontSizes.xxl,
   },
   subtitle: {
     fontFamily: fonts.heading,
@@ -91,5 +111,11 @@ const styles = StyleSheet.create({
   actions: {
     gap: spacing.sm,
     paddingBottom: spacing.sm,
+  },
+  actionsLandscape: {
+    flexDirection: 'row',
+  },
+  actionHalf: {
+    flex: 1,
   },
 });

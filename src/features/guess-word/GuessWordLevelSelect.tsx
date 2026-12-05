@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Lock, RotateCcw, Star } from 'lucide-react-native';
 
@@ -10,6 +10,7 @@ import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { wordLevels } from '@/data/words';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
 import { isGuessWordLevelUnlocked } from '@/services/progressService';
 import type { WordLevelId } from '@/types/learning';
@@ -22,6 +23,7 @@ interface GuessWordLevelSelectProps {
 export function GuessWordLevelSelect({ onSelectLevel }: GuessWordLevelSelectProps) {
   const router = useRouter();
   const { progress } = useProgress();
+  const { isLandscape, introMascotSize } = useContentLayout();
 
   return (
     <Screen>
@@ -35,67 +37,79 @@ export function GuessWordLevelSelect({ onSelectLevel }: GuessWordLevelSelectProp
         <View style={styles.topSpacer} />
       </View>
 
-      <View style={styles.hero}>
-        <Mascot expression="excited" size={120} />
-        <Text style={styles.heading}>Pumili ng antas</Text>
-        <Text style={styles.subheading}>
-          {progress.questionsPerRound} tanong bawat laro
-        </Text>
-      </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.hero, isLandscape && styles.heroLandscape]}>
+          <Mascot
+            expression="excited"
+            size={isLandscape ? Math.min(introMascotSize, 100) : 120}
+          />
+          <View style={styles.heroCopy}>
+            <Text style={styles.heading}>Pumili ng antas</Text>
+            <Text style={styles.subheading}>
+              {progress.questionsPerRound} tanong bawat laro
+            </Text>
+          </View>
+        </View>
 
-      <View style={styles.list}>
-        {wordLevels.map((level) => {
-          const unlocked = isGuessWordLevelUnlocked(progress, level.id);
-          const levelProgress = progress.guessWordLevels[String(level.id)];
-          const bestStars = levelProgress?.bestStars ?? 0;
+        <View style={[styles.list, isLandscape && styles.listLandscape]}>
+          {wordLevels.map((level) => {
+            const unlocked = isGuessWordLevelUnlocked(progress, level.id);
+            const levelProgress = progress.guessWordLevels[String(level.id)];
+            const bestStars = levelProgress?.bestStars ?? 0;
 
-          return (
-            <Pressable
-              key={level.id}
-              disabled={!unlocked}
-              onPress={() => onSelectLevel(level.id)}
-              style={({ pressed }) => [
-                styles.card,
-                !unlocked && styles.lockedCard,
-                pressed && unlocked && styles.pressed,
-              ]}
-            >
-              <View style={styles.cardTop}>
-                <Text style={styles.levelBadge}>{level.subtitle}</Text>
-                {!unlocked ? <Lock size={20} color={colors.textMuted} /> : null}
-              </View>
-              <Text style={styles.cardTitle}>{level.title}</Text>
-              <Text style={styles.cardDescription}>{level.description}</Text>
-              <View style={styles.cardMeta}>
-                <Text style={styles.metaText}>{level.words.length} salita</Text>
-                {unlocked ? (
-                  <View style={styles.starsRow}>
-                    {Array.from({ length: 3 }).map((_, index) => (
-                      <Star
-                        key={`${level.id}-star-${index}`}
-                        size={18}
-                        color={index < bestStars ? colors.accent : colors.locked}
-                        fill={index < bestStars ? colors.accent : 'transparent'}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={styles.lockedText}>Tapusin muna ang nauna</Text>
-                )}
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+            return (
+              <Pressable
+                key={level.id}
+                disabled={!unlocked}
+                onPress={() => onSelectLevel(level.id)}
+                style={({ pressed }) => [
+                  styles.card,
+                  isLandscape && styles.cardLandscape,
+                  !unlocked && styles.lockedCard,
+                  pressed && unlocked && styles.pressed,
+                ]}
+              >
+                <View style={styles.cardTop}>
+                  <Text style={styles.levelBadge}>{level.subtitle}</Text>
+                  {!unlocked ? <Lock size={20} color={colors.textMuted} /> : null}
+                </View>
+                <Text style={styles.cardTitle}>{level.title}</Text>
+                <Text style={styles.cardDescription}>{level.description}</Text>
+                <View style={styles.cardMeta}>
+                  <Text style={styles.metaText}>{level.words.length} salita</Text>
+                  {unlocked ? (
+                    <View style={styles.starsRow}>
+                      {Array.from({ length: 3 }).map((_, index) => (
+                        <Star
+                          key={`${level.id}-star-${index}`}
+                          size={18}
+                          color={index < bestStars ? colors.accent : colors.locked}
+                          fill={index < bestStars ? colors.accent : 'transparent'}
+                        />
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={styles.lockedText}>Tapusin muna ang nauna</Text>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      {progress.unlockedGuessWordLevel > 1 ? (
-        <PrimaryButton
-          label="ULITIN ANG ANTAS 1"
-          icon={RotateCcw}
-          onPress={() => onSelectLevel(1)}
-          variant="ghost"
-        />
-      ) : null}
+        {progress.unlockedGuessWordLevel > 1 ? (
+          <PrimaryButton
+            label="ULITIN ANG ANTAS 1"
+            icon={RotateCcw}
+            onPress={() => onSelectLevel(1)}
+            variant="ghost"
+          />
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }
@@ -115,9 +129,25 @@ const styles = StyleSheet.create({
   topSpacer: {
     width: 52,
   },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: spacing.lg,
+    gap: spacing.md,
+  },
   hero: {
     alignItems: 'center',
     marginBottom: spacing.md,
+  },
+  heroLandscape: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.md,
+  },
+  heroCopy: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heading: {
     fontFamily: fonts.display,
@@ -130,8 +160,11 @@ const styles = StyleSheet.create({
     color: colors.textSoft,
   },
   list: {
-    flex: 1,
     gap: spacing.sm,
+  },
+  listLandscape: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   card: {
     backgroundColor: colors.card,
@@ -139,6 +172,10 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.primarySoft,
     padding: spacing.md,
+  },
+  cardLandscape: {
+    width: '48%',
+    flexGrow: 1,
   },
   lockedCard: {
     opacity: 0.7,

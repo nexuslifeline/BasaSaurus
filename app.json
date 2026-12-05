@@ -3,7 +3,7 @@
     "name": "Basa-Saurus",
     "slug": "basa-saurus",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "basasaurus",
     "userInterfaceStyle": "light",

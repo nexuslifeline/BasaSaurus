@@ -31,6 +31,7 @@ export async function loadProgress(): Promise<ProgressState> {
         DEFAULT_PROGRESS.unlockedGuessWordLevel,
       questionsPerRound: normalizeQuestionsPerRound(parsed.questionsPerRound),
       soundEnabled: parsed.soundEnabled ?? DEFAULT_PROGRESS.soundEnabled,
+      seenGameIntros: parsed.seenGameIntros ?? DEFAULT_PROGRESS.seenGameIntros,
     };
   } catch {
     return {
@@ -145,4 +146,18 @@ export function isGuessWordLevelUnlocked(
   levelId: WordLevelId,
 ): boolean {
   return levelId <= progress.unlockedGuessWordLevel;
+}
+
+export function markGameIntroSeen(
+  progress: ProgressState,
+  activityId: ActivityId,
+): ProgressState {
+  if (progress.seenGameIntros.includes(activityId)) {
+    return progress;
+  }
+
+  return {
+    ...progress,
+    seenGameIntros: [...progress.seenGameIntros, activityId],
+  };
 }

@@ -6,11 +6,12 @@ import { radii, spacing } from '@/constants/spacing';
 
 interface MascotMessageProps {
   message: string;
+  maxWidth?: number;
 }
 
-export function MascotMessage({ message }: MascotMessageProps) {
+export function MascotMessage({ message, maxWidth = 320 }: MascotMessageProps) {
   return (
-    <View style={styles.bubble}>
+    <View style={[styles.bubble, { maxWidth }]}>
       <View style={styles.tail} />
       <Text style={styles.text}>{message}</Text>
     </View>
@@ -23,7 +24,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    maxWidth: 280,
     borderWidth: 3,
     borderColor: colors.primarySoft,
     shadowColor: colors.shadow,

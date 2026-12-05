@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -13,6 +13,7 @@ import { Mascot } from '@/components/mascot/Mascot';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
+import { useContentLayout } from '@/hooks/useContentLayout';
 
 export type FeedbackKind = 'correct' | 'incorrect';
 
@@ -40,16 +41,22 @@ const COPY: Record<
   },
 };
 
+/**
+ * Full-window feedback beat (Modal) so the dim layer is not clipped by
+ * Screen padding / ContentFrame on tablet.
+ */
 export function FeedbackOverlay({
   visible,
   kind,
   message,
 }: FeedbackOverlayProps) {
+  const { isLandscape } = useContentLayout();
   const scale = useSharedValue(0.6);
   const opacity = useSharedValue(0);
+  const show = visible && !!kind;
 
   useEffect(() => {
-    if (visible && kind) {
+    if (show) {
       opacity.value = withTiming(1, { duration: 160 });
       scale.value = withSequence(
         withSpring(1.12, { damping: 8, stiffness: 180 }),
@@ -60,14 +67,14 @@ export function FeedbackOverlay({
 
     opacity.value = withTiming(0, { duration: 120 });
     scale.value = withTiming(0.6, { duration: 120 });
-  }, [visible, kind, opacity, scale]);
+  }, [show, opacity, scale]);
 
   const panelStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
     transform: [{ scale: scale.value }],
   }));
 
-  if (!visible || !kind) {
+  if (!kind) {
     return null;
   }
 
@@ -75,49 +82,81 @@ export function FeedbackOverlay({
   const isCorrect = kind === 'correct';
 
   return (
-    <View style={styles.overlay} pointerEvents="auto">
-      <Animated.View
-        style={[
-          styles.panel,
-          { backgroundColor: colors.card, borderColor: copy.badge },
-          panelStyle,
-        ]}
-      >
-        <View style={[styles.badge, { backgroundColor: copy.badge }]}>
-          {isCorrect ? (
-            <Check color={colors.white} size={52} strokeWidth={4} />
-          ) : (
-            <RotateCcw color={colors.white} size={44} strokeWidth={3.5} />
-          )}
-        </View>
+    <Modal
+      visible={show}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={() => {
+        // Auto-dismissed by game flow; block Android back during feedback.
+      }}
+    >
+      <View style={styles.overlay} pointerEvents="auto">
+        <Animated.View
+          style={[
+            styles.panel,
+            isLandscape && styles.panelLandscape,
+            { backgroundColor: colors.card, borderColor: copy.badge },
+            panelStyle,
+          ]}
+        >
+          <View
+            style={[
+              styles.badge,
+              isLandscape && styles.badgeLandscape,
+              { backgroundColor: copy.badge },
+            ]}
+          >
+            {isCorrect ? (
+              <Check
+                color={colors.white}
+                size={isLandscape ? 36 : 52}
+                strokeWidth={4}
+              />
+            ) : (
+              <RotateCcw
+                color={colors.white}
+                size={isLandscape ? 32 : 44}
+                strokeWidth={3.5}
+              />
+            )}
+          </View>
 
-        <Mascot
-          expression={isCorrect ? 'celebrating' : 'encouraging'}
-          size={120}
-          bounce={false}
-        />
+          <Mascot
+            expression={isCorrect ? 'celebrating' : 'encouraging'}
+            size={isLandscape ? 72 : 120}
+            bounce={false}
+          />
 
-        <Text style={[styles.title, { color: copy.accent }]}>
-          {message ?? (isCorrect ? 'Tama!' : 'Mali')}
-        </Text>
-
-        <View style={[styles.pill, { backgroundColor: copy.soft }]}>
-          <Text style={[styles.pillText, { color: copy.accent }]}>
-            {copy.pill}
+          <Text
+            style={[
+              styles.title,
+              isLandscape && styles.titleLandscape,
+              { color: copy.accent },
+            ]}
+          >
+            {message ?? (isCorrect ? 'Tama!' : 'Mali')}
           </Text>
-        </View>
-      </Animated.View>
-    </View>
+
+          <View style={[styles.pill, { backgroundColor: copy.soft }]}>
+            <Text style={[styles.pillText, { color: copy.accent }]}>
+              {copy.pill}
+            </Text>
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.overlay,
-    zIndex: 20,
     paddingHorizontal: spacing.lg,
   },
   panel: {
@@ -130,6 +169,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  panelLandscape: {
+    maxWidth: 520,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    paddingVertical: spacing.md,
+    gap: spacing.md,
+  },
   badge: {
     width: 88,
     height: 88,
@@ -138,10 +185,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
+  badgeLandscape: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginBottom: 0,
+  },
   title: {
     fontFamily: fonts.display,
     fontSize: fontSizes.hero,
     textAlign: 'center',
+  },
+  titleLandscape: {
+    fontSize: fontSizes.xxl,
   },
   pill: {
     marginTop: spacing.sm,

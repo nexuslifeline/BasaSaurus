@@ -13,6 +13,7 @@ import {
   applyActivityCompletion,
   applyGuessWordLevelCompletion,
   loadProgress,
+  markGameIntroSeen,
   resetProgress,
   saveProgress,
 } from '@/services/progressService';
@@ -34,6 +35,7 @@ interface ProgressContextValue {
   ) => Promise<void>;
   setSoundEnabled: (enabled: boolean) => Promise<void>;
   setQuestionsPerRound: (count: QuestionsPerRound) => Promise<void>;
+  markActivityIntroSeen: (activityId: ActivityId) => Promise<void>;
   clearProgress: () => Promise<void>;
 }
 
@@ -115,6 +117,17 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [persist, progress],
   );
 
+  const markActivityIntroSeen = useCallback(
+    async (activityId: ActivityId) => {
+      const next = markGameIntroSeen(progress, activityId);
+      if (next === progress) {
+        return;
+      }
+      await persist(next);
+    },
+    [persist, progress],
+  );
+
   const clearProgress = useCallback(async () => {
     const fresh = await resetProgress();
     // Keep parent preferences across progress reset.
@@ -135,6 +148,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordGuessWordLevelCompletion,
       setSoundEnabled,
       setQuestionsPerRound,
+      markActivityIntroSeen,
       clearProgress,
     }),
     [
@@ -144,6 +158,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordGuessWordLevelCompletion,
       setSoundEnabled,
       setQuestionsPerRound,
+      markActivityIntroSeen,
       clearProgress,
     ],
   );

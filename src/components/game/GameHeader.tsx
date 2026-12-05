@@ -7,6 +7,7 @@ import { ProgressBar } from '@/components/common/ProgressBar';
 import { colors } from '@/constants/colors';
 import { spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { safeGoBack } from '@/utils/navigation';
 
 interface GameHeaderProps {
@@ -17,10 +18,11 @@ interface GameHeaderProps {
 
 export function GameHeader({ title, current, total }: GameHeaderProps) {
   const router = useRouter();
+  const { headerSpacing } = useContentLayout();
   const progress = total > 0 ? current / total : 0;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { marginBottom: headerSpacing }]}>
       <View style={styles.topRow}>
         <IconButton
           icon={ArrowLeft}
@@ -43,7 +45,6 @@ export function GameHeader({ title, current, total }: GameHeaderProps) {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.sm,
-    marginBottom: spacing.md,
   },
   topRow: {
     flexDirection: 'row',

@@ -43,6 +43,20 @@ export function useAudio() {
     [progress.soundEnabled],
   );
 
+  const speakIntro = useCallback(
+    async (
+      audioKey: string,
+      fallbackText: string,
+      options?: { waitUntilDone?: boolean },
+    ) => {
+      await audioService.speakIntro(audioKey, fallbackText, {
+        enabled: progress.soundEnabled,
+        waitUntilDone: options?.waitUntilDone,
+      });
+    },
+    [progress.soundEnabled],
+  );
+
   const stop = useCallback(async () => {
     await audioService.stop();
   }, []);
@@ -52,6 +66,7 @@ export function useAudio() {
     speakSyllable,
     speakWord,
     speakSentence,
+    speakIntro,
     stop,
     soundEnabled: progress.soundEnabled,
   };

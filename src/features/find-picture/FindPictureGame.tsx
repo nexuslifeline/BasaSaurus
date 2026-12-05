@@ -5,16 +5,17 @@ import { Check, X } from 'lucide-react-native';
 import { AudioButton } from '@/components/common/AudioButton';
 import { Screen } from '@/components/common/Screen';
 import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
+import { GameBody } from '@/components/game/GameBody';
 import { GameHeader } from '@/components/game/GameHeader';
 import { QuestionCard } from '@/components/game/QuestionCard';
 import { WordIllustration } from '@/components/illustrations/WordIllustration';
-import { Mascot } from '@/components/mascot/Mascot';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { createFindPictureQuestions } from '@/data/findPictures';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
@@ -22,6 +23,7 @@ import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 export function FindPictureGame() {
   const { speakWord } = useAudio();
   const { progress } = useProgress();
+  const { isLandscape } = useContentLayout();
   const [questions] = useState(() =>
     createFindPictureQuestions(progress.questionsPerRound),
   );
@@ -66,6 +68,8 @@ export function FindPictureGame() {
     return null;
   }
 
+  const thumbSize = isLandscape ? 72 : 88;
+
   return (
     <Screen>
       <GameHeader
@@ -74,67 +78,60 @@ export function FindPictureGame() {
         total={totalQuestions}
       />
 
-      <View style={styles.body}>
-        <Mascot
-          expression={
-            isCorrect === true
-              ? 'celebrating'
-              : isCorrect === false
-                ? 'encouraging'
-                : 'thinking'
-          }
-          size={80}
-          bounce={!locked}
-        />
+      <GameBody
+        prompt={
+          <QuestionCard prompt="Alin ang larawan nito?">
+            <Text style={[styles.word, isLandscape && styles.wordLandscape]}>
+              {currentQuestion.word}
+            </Text>
+            <View style={styles.audioRow}>
+              <AudioButton
+                onPress={() => {
+                  void speakWord(currentQuestion.word);
+                }}
+              />
+            </View>
+          </QuestionCard>
+        }
+        choices={
+          <View style={styles.grid}>
+            {currentQuestion.imageChoices.map((imageKey) => {
+              const selected = selectedAnswer === imageKey;
+              const state =
+                selected && isCorrect === true
+                  ? 'correct'
+                  : selected && isCorrect === false
+                    ? 'incorrect'
+                    : 'idle';
 
-        <QuestionCard prompt="Alin ang larawan nito?">
-          <Text style={styles.word}>{currentQuestion.word}</Text>
-          <View style={styles.audioRow}>
-            <AudioButton
-              onPress={() => {
-                void speakWord(currentQuestion.word);
-              }}
-            />
+              return (
+                <Pressable
+                  key={`${currentQuestion.id}-${imageKey}`}
+                  disabled={locked || showFeedback}
+                  onPress={() => handleAnswer(imageKey)}
+                  style={[
+                    styles.choice,
+                    state === 'correct' && styles.choiceCorrect,
+                    state === 'incorrect' && styles.choiceIncorrect,
+                  ]}
+                >
+                  <WordIllustration imageKey={imageKey} size={thumbSize} />
+                  {state === 'correct' ? (
+                    <View style={[styles.badge, styles.badgeCorrect]}>
+                      <Check color={colors.white} size={18} strokeWidth={3} />
+                    </View>
+                  ) : null}
+                  {state === 'incorrect' ? (
+                    <View style={[styles.badge, styles.badgeIncorrect]}>
+                      <X color={colors.white} size={18} strokeWidth={3} />
+                    </View>
+                  ) : null}
+                </Pressable>
+              );
+            })}
           </View>
-        </QuestionCard>
-
-        <View style={styles.grid}>
-          {currentQuestion.imageChoices.map((imageKey) => {
-            const selected = selectedAnswer === imageKey;
-            const state =
-              selected && isCorrect === true
-                ? 'correct'
-                : selected && isCorrect === false
-                  ? 'incorrect'
-                  : 'idle';
-
-            return (
-              <Pressable
-                key={`${currentQuestion.id}-${imageKey}`}
-                disabled={locked || showFeedback}
-                onPress={() => handleAnswer(imageKey)}
-                style={[
-                  styles.choice,
-                  state === 'correct' && styles.choiceCorrect,
-                  state === 'incorrect' && styles.choiceIncorrect,
-                ]}
-              >
-                <WordIllustration imageKey={imageKey} size={88} />
-                {state === 'correct' ? (
-                  <View style={[styles.badge, styles.badgeCorrect]}>
-                    <Check color={colors.white} size={18} strokeWidth={3} />
-                  </View>
-                ) : null}
-                {state === 'incorrect' ? (
-                  <View style={[styles.badge, styles.badgeIncorrect]}>
-                    <X color={colors.white} size={18} strokeWidth={3} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+        }
+      />
 
       <FeedbackOverlay
         visible={showFeedback}
@@ -146,15 +143,14 @@ export function FindPictureGame() {
 }
 
 const styles = StyleSheet.create({
-  body: {
-    flex: 1,
-    gap: spacing.sm,
-  },
   word: {
     fontFamily: fonts.reading,
     fontSize: fontSizes.word,
     color: colors.text,
     letterSpacing: 2,
+  },
+  wordLandscape: {
+    fontSize: fontSizes.xxl,
   },
   audioRow: {
     marginTop: spacing.sm,

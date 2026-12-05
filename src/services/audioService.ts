@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import {
   feedbackAudioModules,
+  introAudioModules,
   promptAudioModules,
   sentenceBlankAudioModules,
   sentenceFullAudioModules,
@@ -24,6 +25,8 @@ export type SpeakOptions = {
   language?: string;
   rate?: number;
   enabled?: boolean;
+  /** Resolve only after playback finishes (for intro auto-advance). */
+  waitUntilDone?: boolean;
 };
 
 type ResolvedVoice = {
@@ -36,6 +39,13 @@ let cachedVoice: ResolvedVoice | null = null;
 let voiceLookupPromise: Promise<ResolvedVoice> | null = null;
 let audioModeReady = false;
 let currentSound: Audio.Sound | null = null;
+let playbackDoneResolve: (() => void) | null = null;
+
+function resolvePlaybackDone() {
+  const resolve = playbackDoneResolve;
+  playbackDoneResolve = null;
+  resolve?.();
+}
 
 function normalizeKey(value: string): string {
   return value
@@ -79,6 +89,8 @@ async function ensureAudioMode(): Promise<void> {
 }
 
 async function stopSound(): Promise<void> {
+  resolvePlaybackDone();
+
   if (!currentSound) {
     return;
   }
@@ -97,7 +109,11 @@ async function stopSound(): Promise<void> {
   }
 }
 
-async function playModule(moduleId: number, label: string): Promise<boolean> {
+async function playModule(
+  moduleId: number,
+  label: string,
+  waitUntilDone = false,
+): Promise<boolean> {
   try {
     await ensureAudioMode();
     await stopSound();
@@ -109,16 +125,35 @@ async function playModule(moduleId: number, label: string): Promise<boolean> {
     });
     currentSound = sound;
 
-    sound.setOnPlaybackStatusUpdate((status) => {
-      if (!status.isLoaded) {
-        return;
-      }
-      if (status.didJustFinish) {
-        void sound.unloadAsync().catch(() => undefined);
-        if (currentSound === sound) {
-          currentSound = null;
+    if (!waitUntilDone) {
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (!status.isLoaded) {
+          return;
         }
-      }
+        if (status.didJustFinish) {
+          void sound.unloadAsync().catch(() => undefined);
+          if (currentSound === sound) {
+            currentSound = null;
+          }
+        }
+      });
+      return true;
+    }
+
+    await new Promise<void>((resolve) => {
+      playbackDoneResolve = resolve;
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (!status.isLoaded) {
+          return;
+        }
+        if (status.didJustFinish) {
+          void sound.unloadAsync().catch(() => undefined);
+          if (currentSound === sound) {
+            currentSound = null;
+          }
+          resolvePlaybackDone();
+        }
+      });
     });
 
     return true;
@@ -185,14 +220,30 @@ async function speakWithFallback(
       );
     }
 
-    Speech.speak(text, {
+    const speakArgs = {
       language: options.language ?? resolved.language,
       voice: resolved.voice,
       rate: options.rate ?? 0.85,
       pitch: 1.05,
-      onError: () => {
-        // Graceful no-op if speech engine fails.
-      },
+    };
+
+    if (!options.waitUntilDone) {
+      Speech.speak(text, {
+        ...speakArgs,
+        onError: () => {
+          // Graceful no-op if speech engine fails.
+        },
+      });
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      Speech.speak(text, {
+        ...speakArgs,
+        onDone: () => resolve(),
+        onStopped: () => resolve(),
+        onError: () => resolve(),
+      });
     });
   } catch {
     // Swallow — audio is optional for gameplay.
@@ -201,7 +252,11 @@ async function speakWithFallback(
 
 function recordedModuleForPhrase(text: string): number | undefined {
   const key = normalizeKey(text);
-  return feedbackAudioModules[key] ?? promptAudioModules[key];
+  return (
+    feedbackAudioModules[key] ??
+    promptAudioModules[key] ??
+    introAudioModules[key]
+  );
 }
 
 export const audioService = {
@@ -253,6 +308,34 @@ export const audioService = {
     }
 
     await speakWithFallback(word, options);
+  },
+
+  async speakIntro(
+    audioKey: string,
+    fallbackText: string,
+    options?: SpeakOptions,
+  ): Promise<void> {
+    if (options?.enabled === false) {
+      return;
+    }
+
+    const key = normalizeKey(audioKey);
+    const moduleId = introAudioModules[key];
+    if (moduleId != null) {
+      const played = await playModule(
+        moduleId,
+        key,
+        options?.waitUntilDone === true,
+      );
+      if (played) {
+        return;
+      }
+    }
+
+    await speakWithFallback(fallbackText, {
+      ...options,
+      rate: options?.rate ?? 0.95,
+    });
   },
 
   async speakSentence(

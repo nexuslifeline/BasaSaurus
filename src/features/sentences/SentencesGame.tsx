@@ -5,16 +5,17 @@ import { AudioButton } from '@/components/common/AudioButton';
 import { Screen } from '@/components/common/Screen';
 import { AnswerOption } from '@/components/game/AnswerOption';
 import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
+import { GameBody } from '@/components/game/GameBody';
 import { GameHeader } from '@/components/game/GameHeader';
 import { QuestionCard } from '@/components/game/QuestionCard';
 import { WordIllustration } from '@/components/illustrations/WordIllustration';
-import { Mascot } from '@/components/mascot/Mascot';
 import { colors } from '@/constants/colors';
 import { fonts, fontSizes } from '@/constants/typography';
 import { spacing } from '@/constants/spacing';
 import { createSentenceQuestions } from '@/data/sentences';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
@@ -23,6 +24,7 @@ import type { AnswerState } from '@/types/game';
 export function SentencesGame() {
   const { speakSentence } = useAudio();
   const { progress } = useProgress();
+  const { illustrationSize, isLandscape } = useContentLayout();
   const [questions] = useState(() =>
     createSentenceQuestions(progress.questionsPerRound),
   );
@@ -58,7 +60,6 @@ export function SentencesGame() {
       return;
     }
 
-    // Correct: praise only — no auto sentence/word readback.
     runFeedback({
       correct: result.correct,
       isLastQuestion: index >= totalQuestions - 1,
@@ -71,6 +72,7 @@ export function SentencesGame() {
   }
 
   const filledWord = currentQuestion.correctAnswer.toLowerCase();
+  const artSize = isLandscape ? Math.min(illustrationSize, 90) : 100;
 
   return (
     <Screen>
@@ -80,67 +82,59 @@ export function SentencesGame() {
         total={totalQuestions}
       />
 
-      <View style={styles.body}>
-        <Mascot
-          expression={
-            isCorrect === true
-              ? 'celebrating'
-              : isCorrect === false
-                ? 'encouraging'
-                : 'happy'
-          }
-          size={80}
-          bounce={!locked}
-        />
+      <GameBody
+        prompt={
+          <QuestionCard prompt="Basahin, tapos piliin">
+            <WordIllustration imageKey={currentQuestion.imageKey} size={artSize} />
 
-        <QuestionCard prompt="Basahin, tapos piliin">
-          <WordIllustration imageKey={currentQuestion.imageKey} size={100} />
+            <Text style={styles.sentence}>
+              {currentQuestion.prefix}
+              {revealed ? (
+                <Text style={styles.filledWord}>{filledWord}</Text>
+              ) : (
+                <Text style={styles.blank}>____</Text>
+              )}
+              {currentQuestion.suffix}
+            </Text>
 
-          <Text style={styles.sentence}>
-            {currentQuestion.prefix}
-            {revealed ? (
-              <Text style={styles.filledWord}>{filledWord}</Text>
-            ) : (
-              <Text style={styles.blank}>____</Text>
-            )}
-            {currentQuestion.suffix}
-          </Text>
-
-          <View style={styles.audioRow}>
-            <AudioButton
-              onPress={() => {
-                void speakSentence({
-                  audioKey: currentQuestion.audioKey,
-                  fullText: currentQuestion.fullText,
-                  blankSpeakText: currentQuestion.blankSpeakText,
-                  mode: revealed ? 'full' : 'blank',
-                });
-              }}
-            />
-          </View>
-        </QuestionCard>
-
-        <Text style={styles.helper}>Alin ang tamang salita?</Text>
-
-        <View style={styles.choices}>
-          {currentQuestion.choices.map((choice) => {
-            let state: AnswerState = 'idle';
-            if (selectedAnswer === choice) {
-              state = isCorrect ? 'correct' : 'incorrect';
-            }
-
-            return (
-              <AnswerOption
-                key={`${currentQuestion.id}-${choice}`}
-                label={choice}
-                state={state}
-                disabled={locked || showFeedback}
-                onPress={() => handleAnswer(choice)}
+            <View style={styles.audioRow}>
+              <AudioButton
+                onPress={() => {
+                  void speakSentence({
+                    audioKey: currentQuestion.audioKey,
+                    fullText: currentQuestion.fullText,
+                    blankSpeakText: currentQuestion.blankSpeakText,
+                    mode: revealed ? 'full' : 'blank',
+                  });
+                }}
               />
-            );
-          })}
-        </View>
-      </View>
+            </View>
+          </QuestionCard>
+        }
+        choices={
+          <View style={styles.choices}>
+            {!isLandscape ? (
+              <Text style={styles.helper}>Alin ang tamang salita?</Text>
+            ) : null}
+            {currentQuestion.choices.map((choice) => {
+              let state: AnswerState = 'idle';
+              if (selectedAnswer === choice) {
+                state = isCorrect ? 'correct' : 'incorrect';
+              }
+
+              return (
+                <AnswerOption
+                  key={`${currentQuestion.id}-${choice}`}
+                  label={choice}
+                  state={state}
+                  disabled={locked || showFeedback}
+                  onPress={() => handleAnswer(choice)}
+                />
+              );
+            })}
+          </View>
+        }
+      />
 
       <FeedbackOverlay
         visible={showFeedback}
@@ -152,10 +146,6 @@ export function SentencesGame() {
 }
 
 const styles = StyleSheet.create({
-  body: {
-    flex: 1,
-    gap: spacing.sm,
-  },
   sentence: {
     marginTop: spacing.sm,
     fontFamily: fonts.heading,
@@ -183,8 +173,9 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textSoft,
     textAlign: 'center',
+    marginBottom: spacing.xs,
   },
   choices: {
-    marginTop: spacing.xs,
+    gap: spacing.xs,
   },
 });

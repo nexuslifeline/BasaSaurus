@@ -28,6 +28,8 @@ export interface ProgressState {
   soundEnabled: boolean;
   /** Questions per gameplay round (parent setting). */
   questionsPerRound: QuestionsPerRound;
+  /** Activity ids that already showed Basa-Saurus's first-time intro. */
+  seenGameIntros: string[];
   lastActivityId?: string;
 }
 
@@ -41,4 +43,5 @@ export const DEFAULT_PROGRESS: ProgressState = {
   unlockedGuessWordLevel: 1,
   soundEnabled: true,
   questionsPerRound: DEFAULT_QUESTIONS_PER_ROUND,
+  seenGameIntros: [],
 };

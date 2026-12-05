@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 
@@ -80,90 +88,98 @@ export default function SettingsScreen() {
         <View style={styles.spacer} />
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Tunog</Text>
-        <View style={styles.row}>
-          <Text style={styles.rowLabel}>Bukas ang tunog</Text>
-          <Switch
-            value={progress.soundEnabled}
-            onValueChange={(value) => {
-              void setSoundEnabled(value);
-            }}
-            trackColor={{ false: colors.locked, true: colors.primarySoft }}
-            thumbColor={progress.soundEnabled ? colors.primary : colors.cream}
-          />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Tunog</Text>
+          <View style={styles.row}>
+            <Text style={styles.rowLabel}>Bukas ang tunog</Text>
+            <Switch
+              value={progress.soundEnabled}
+              onValueChange={(value) => {
+                void setSoundEnabled(value);
+              }}
+              trackColor={{ false: colors.locked, true: colors.primarySoft }}
+              thumbColor={progress.soundEnabled ? colors.primary : colors.cream}
+            />
+          </View>
+          {hasFilipinoVoice ? (
+            <Text style={styles.voiceNote}>
+              Gumagamit ang app ng naka-record na Filipino audio para sa mga
+              salita, pantig, at feedback.
+            </Text>
+          ) : hasFilipinoVoice === false ? (
+            <Text style={styles.voiceNote}>
+              Walang Filipino audio/voice sa device na ito. Pansamantalang
+              English TTS ang maaaring gamitin.
+            </Text>
+          ) : null}
         </View>
-        {hasFilipinoVoice ? (
-          <Text style={styles.voiceNote}>
-            Gumagamit ang app ng naka-record na Filipino audio para sa mga
-            salita, pantig, at feedback.
-          </Text>
-        ) : hasFilipinoVoice === false ? (
-          <Text style={styles.voiceNote}>
-            Walang Filipino audio/voice sa device na ito. Pansamantalang
-            English TTS ang maaaring gamitin.
-          </Text>
-        ) : null}
-      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Bilang ng tanong</Text>
-        <Text style={styles.settingHint}>
-          Ilang tanong bawat laro (pantig, buoin, hulaan, atbp.)
-        </Text>
-        <View style={styles.optionRow}>
-          {QUESTIONS_PER_ROUND_OPTIONS.map((count) => {
-            const selected = progress.questionsPerRound === count;
-            return (
-              <Pressable
-                key={count}
-                onPress={() => {
-                  void setQuestionsPerRound(count as QuestionsPerRound);
-                }}
-                style={[styles.optionChip, selected && styles.optionChipSelected]}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${count} tanong`}
-              >
-                <Text
-                  style={[
-                    styles.optionChipText,
-                    selected && styles.optionChipTextSelected,
-                  ]}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Bilang ng tanong</Text>
+          <Text style={styles.settingHint}>
+            Ilang tanong bawat laro (pantig, buoin, hulaan, atbp.)
+          </Text>
+          <View style={styles.optionRow}>
+            {QUESTIONS_PER_ROUND_OPTIONS.map((count) => {
+              const selected = progress.questionsPerRound === count;
+              return (
+                <Pressable
+                  key={count}
+                  onPress={() => {
+                    void setQuestionsPerRound(count as QuestionsPerRound);
+                  }}
+                  style={[styles.optionChip, selected && styles.optionChipSelected]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`${count} tanong`}
                 >
-                  {count}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={[
+                      styles.optionChipText,
+                      selected && styles.optionChipTextSelected,
+                    ]}
+                  >
+                    {count}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
-      </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Progreso</Text>
-        <Text style={styles.stat}>Bituin: {progress.totalStars}</Text>
-        <Text style={styles.stat}>Antas: {progress.currentLevel}</Text>
-        <Text style={styles.stat}>
-          Natapos na tanong: {progress.completedQuestions}
-        </Text>
-        <Text style={styles.stat}>
-          Dinosaur: {progress.unlockedDinosaurIds.length}
-        </Text>
-      </View>
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Progreso</Text>
+          <Text style={styles.stat}>Bituin: {progress.totalStars}</Text>
+          <Text style={styles.stat}>Antas: {progress.currentLevel}</Text>
+          <Text style={styles.stat}>
+            Natapos na tanong: {progress.completedQuestions}
+          </Text>
+          <Text style={styles.stat}>
+            Dinosaur: {progress.unlockedDinosaurIds.length}
+          </Text>
+        </View>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Tungkol</Text>
-        <Text style={styles.about}>
-          Basa-Saurus — Tara, magbasa kasama ang mga dinosaur! Offline na
-          laro sa pagbasa para sa batang 4–6 taong gulang.
-        </Text>
-      </View>
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Tungkol</Text>
+          <Text style={styles.about}>
+            Basa-Saurus — Tara, magbasa kasama ang mga dinosaur! Offline na
+            laro sa pagbasa para sa batang 4–6 taong gulang.
+          </Text>
+        </View>
 
-      <PrimaryButton
-        label={confirmingReset ? 'KUMPIRMAHIN ANG RESET' : 'I-RESET ANG PROGRESO'}
-        onPress={handleReset}
-        variant={confirmingReset ? 'secondary' : 'ghost'}
-      />
+        <PrimaryButton
+          label={
+            confirmingReset ? 'KUMPIRMAHIN ANG RESET' : 'I-RESET ANG PROGRESO'
+          }
+          onPress={handleReset}
+          variant={confirmingReset ? 'secondary' : 'ghost'}
+        />
+      </ScrollView>
     </Screen>
   );
 }
@@ -182,6 +198,12 @@ const styles = StyleSheet.create({
   },
   spacer: {
     width: 52,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: spacing.lg,
   },
   card: {
     backgroundColor: colors.card,

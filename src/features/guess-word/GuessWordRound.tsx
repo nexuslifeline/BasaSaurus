@@ -6,13 +6,14 @@ import { AudioButton } from '@/components/common/AudioButton';
 import { Screen } from '@/components/common/Screen';
 import { AnswerOption } from '@/components/game/AnswerOption';
 import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
+import { GameBody } from '@/components/game/GameBody';
 import { GameHeader } from '@/components/game/GameHeader';
 import { QuestionCard } from '@/components/game/QuestionCard';
 import { WordIllustration } from '@/components/illustrations/WordIllustration';
-import { Mascot } from '@/components/mascot/Mascot';
 import { spacing } from '@/constants/spacing';
 import { getWordLevel } from '@/data/words';
 import { useAudio } from '@/hooks/useAudio';
+import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
@@ -28,6 +29,7 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const router = useRouter();
   const { speak, stop } = useAudio();
   const { recordGuessWordLevelCompletion } = useProgress();
+  const { illustrationSize } = useContentLayout();
   const savedRef = useRef(false);
   const level = getWordLevel(levelId);
 
@@ -105,49 +107,43 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
         total={totalQuestions}
       />
 
-      <View style={styles.body}>
-        <Mascot
-          expression={
-            isCorrect === true
-              ? 'celebrating'
-              : isCorrect === false
-                ? 'encouraging'
-                : 'thinking'
-          }
-          size={90}
-          bounce={!locked}
-        />
-
-        <QuestionCard prompt="Anong pangalan nito?">
-          <WordIllustration imageKey={currentQuestion.imageKey} size={140} />
-          <View style={styles.audioRow}>
-            <AudioButton
-              onPress={() => {
-                void speak('Anong pangalan nito?');
-              }}
+      <GameBody
+        prompt={
+          <QuestionCard prompt="Anong pangalan nito?">
+            <WordIllustration
+              imageKey={currentQuestion.imageKey}
+              size={illustrationSize}
             />
-          </View>
-        </QuestionCard>
-
-        <View style={styles.choices}>
-          {currentQuestion.choices.map((choice) => {
-            let state: AnswerState = 'idle';
-            if (selectedAnswer === choice) {
-              state = isCorrect ? 'correct' : 'incorrect';
-            }
-
-            return (
-              <AnswerOption
-                key={`${currentQuestion.id}-${choice}`}
-                label={choice}
-                state={state}
-                disabled={locked || showFeedback}
-                onPress={() => handleAnswer(choice)}
+            <View style={styles.audioRow}>
+              <AudioButton
+                onPress={() => {
+                  void speak('Anong pangalan nito?');
+                }}
               />
-            );
-          })}
-        </View>
-      </View>
+            </View>
+          </QuestionCard>
+        }
+        choices={
+          <View style={styles.choices}>
+            {currentQuestion.choices.map((choice) => {
+              let state: AnswerState = 'idle';
+              if (selectedAnswer === choice) {
+                state = isCorrect ? 'correct' : 'incorrect';
+              }
+
+              return (
+                <AnswerOption
+                  key={`${currentQuestion.id}-${choice}`}
+                  label={choice}
+                  state={state}
+                  disabled={locked || showFeedback}
+                  onPress={() => handleAnswer(choice)}
+                />
+              );
+            })}
+          </View>
+        }
+      />
 
       <FeedbackOverlay
         visible={showFeedback}
@@ -159,14 +155,10 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
 }
 
 const styles = StyleSheet.create({
-  body: {
-    flex: 1,
-    gap: spacing.sm,
-  },
   audioRow: {
     marginTop: spacing.md,
   },
   choices: {
-    marginTop: spacing.sm,
+    gap: spacing.xs,
   },
 });
