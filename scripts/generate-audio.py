@@ -88,7 +88,7 @@ PROMPTS = {
 INTROS = {
     "intro-syllables": (
         "Sa laro na ito, pakinggan mo ang pantig. "
-        "Tapos, piliin ang tamang pantig."
+        "Tapos, piliin ang tamang sagot."
     ),
     "intro-build-word": (
         "Ayusin mo ang mga pantig "

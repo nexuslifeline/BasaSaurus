@@ -13,9 +13,9 @@ export interface GameIntroContent {
 export const gameIntros: Record<ActivityId, GameIntroContent> = {
   syllables: {
     message:
-      'Sa laro na ito, pakinggan mo ang pantig. Tapos, piliin ang tamang pantig.',
+      'Sa laro na ito, pakinggan mo ang pantig. Tapos, piliin ang tamang sagot.',
     speakText:
-      'Sa laro na ito, pakinggan mo ang pantig. Tapos, piliin ang tamang pantig.',
+      'Sa laro na ito, pakinggan mo ang pantig. Tapos, piliin ang tamang sagot.',
     audioKey: 'intro-syllables',
   },
   'build-word': {
