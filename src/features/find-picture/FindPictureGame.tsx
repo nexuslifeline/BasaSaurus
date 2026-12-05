@@ -1,0 +1,195 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Check, X } from 'lucide-react-native';
+
+import { AudioButton } from '@/components/common/AudioButton';
+import { Screen } from '@/components/common/Screen';
+import { FeedbackOverlay } from '@/components/game/FeedbackOverlay';
+import { GameHeader } from '@/components/game/GameHeader';
+import { QuestionCard } from '@/components/game/QuestionCard';
+import { WordIllustration } from '@/components/illustrations/WordIllustration';
+import { Mascot } from '@/components/mascot/Mascot';
+import { colors } from '@/constants/colors';
+import { radii, spacing } from '@/constants/spacing';
+import { fonts, fontSizes } from '@/constants/typography';
+import { createFindPictureQuestions } from '@/data/findPictures';
+import { useActivityCompletion } from '@/hooks/useActivityCompletion';
+import { useAudio } from '@/hooks/useAudio';
+import { useGameSession } from '@/hooks/useGameSession';
+import { useRoundFeedback } from '@/hooks/useRoundFeedback';
+
+export function FindPictureGame() {
+  const { speakWord } = useAudio();
+  const [questions] = useState(() => createFindPictureQuestions(5));
+  const {
+    currentQuestion,
+    progressCurrent,
+    totalQuestions,
+    locked,
+    selectedAnswer,
+    isCorrect,
+    completed,
+    starsEarned,
+    index,
+    answer,
+    continueAfterFeedback,
+  } = useGameSession({ questions });
+
+  const { showFeedback, feedbackKind, feedbackMessage, runFeedback } =
+    useRoundFeedback();
+
+  useActivityCompletion({
+    activityId: 'find-picture',
+    completed,
+    starsEarned,
+    totalQuestions,
+  });
+
+  const handleAnswer = (imageKey: string) => {
+    const result = answer(imageKey);
+    if (!result.accepted || !currentQuestion) {
+      return;
+    }
+
+    runFeedback({
+      correct: result.correct,
+      isLastQuestion: index >= totalQuestions - 1,
+      continueAfterFeedback,
+    });
+  };
+
+  if (!currentQuestion) {
+    return null;
+  }
+
+  return (
+    <Screen>
+      <GameHeader
+        title="Hanapin ang Larawan"
+        current={progressCurrent}
+        total={totalQuestions}
+      />
+
+      <View style={styles.body}>
+        <Mascot
+          expression={
+            isCorrect === true
+              ? 'celebrating'
+              : isCorrect === false
+                ? 'encouraging'
+                : 'thinking'
+          }
+          size={80}
+          bounce={!locked}
+        />
+
+        <QuestionCard prompt="Alin ang larawan nito?">
+          <Text style={styles.word}>{currentQuestion.word}</Text>
+          <View style={styles.audioRow}>
+            <AudioButton
+              onPress={() => {
+                void speakWord(currentQuestion.word);
+              }}
+            />
+          </View>
+        </QuestionCard>
+
+        <View style={styles.grid}>
+          {currentQuestion.imageChoices.map((imageKey) => {
+            const selected = selectedAnswer === imageKey;
+            const state =
+              selected && isCorrect === true
+                ? 'correct'
+                : selected && isCorrect === false
+                  ? 'incorrect'
+                  : 'idle';
+
+            return (
+              <Pressable
+                key={`${currentQuestion.id}-${imageKey}`}
+                disabled={locked || showFeedback}
+                onPress={() => handleAnswer(imageKey)}
+                style={[
+                  styles.choice,
+                  state === 'correct' && styles.choiceCorrect,
+                  state === 'incorrect' && styles.choiceIncorrect,
+                ]}
+              >
+                <WordIllustration imageKey={imageKey} size={88} />
+                {state === 'correct' ? (
+                  <View style={[styles.badge, styles.badgeCorrect]}>
+                    <Check color={colors.white} size={18} strokeWidth={3} />
+                  </View>
+                ) : null}
+                {state === 'incorrect' ? (
+                  <View style={[styles.badge, styles.badgeIncorrect]}>
+                    <X color={colors.white} size={18} strokeWidth={3} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <FeedbackOverlay
+        visible={showFeedback}
+        kind={feedbackKind}
+        message={feedbackMessage}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+    gap: spacing.sm,
+  },
+  word: {
+    fontFamily: fonts.reading,
+    fontSize: fontSizes.word,
+    color: colors.text,
+    letterSpacing: 2,
+  },
+  audioRow: {
+    marginTop: spacing.sm,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  choice: {
+    borderRadius: radii.lg,
+    borderWidth: 3,
+    borderColor: colors.creamDark,
+    backgroundColor: colors.card,
+    padding: spacing.xs,
+  },
+  choiceCorrect: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  choiceIncorrect: {
+    borderColor: colors.secondary,
+    backgroundColor: '#FFE8D6',
+  },
+  badge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeCorrect: {
+    backgroundColor: colors.primary,
+  },
+  badgeIncorrect: {
+    backgroundColor: colors.secondary,
+  },
+});

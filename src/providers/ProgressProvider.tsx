@@ -1,0 +1,144 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import {
+  applyActivityCompletion,
+  applyGuessWordLevelCompletion,
+  loadProgress,
+  resetProgress,
+  saveProgress,
+} from '@/services/progressService';
+import type { ActivityId, WordLevelId } from '@/types/learning';
+import { DEFAULT_PROGRESS, type ProgressState } from '@/types/progress';
+
+interface ProgressContextValue {
+  progress: ProgressState;
+  isReady: boolean;
+  recordActivityCompletion: (
+    activityId: ActivityId,
+    starsEarned: number,
+    questionsCompleted: number,
+  ) => Promise<void>;
+  recordGuessWordLevelCompletion: (
+    levelId: WordLevelId,
+    starsEarned: number,
+    questionsCompleted: number,
+  ) => Promise<void>;
+  setSoundEnabled: (enabled: boolean) => Promise<void>;
+  clearProgress: () => Promise<void>;
+}
+
+const ProgressContext = createContext<ProgressContextValue | null>(null);
+
+export function ProgressProvider({ children }: { children: ReactNode }) {
+  const [progress, setProgress] = useState<ProgressState>({
+    ...DEFAULT_PROGRESS,
+    activities: {},
+    guessWordLevels: {},
+  });
+  const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    loadProgress().then((loaded) => {
+      if (mounted) {
+        setProgress(loaded);
+        setIsReady(true);
+      }
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const persist = useCallback(async (next: ProgressState) => {
+    setProgress(next);
+    await saveProgress(next);
+  }, []);
+
+  const recordActivityCompletion = useCallback(
+    async (
+      activityId: ActivityId,
+      starsEarned: number,
+      questionsCompleted: number,
+    ) => {
+      const next = applyActivityCompletion(
+        progress,
+        activityId,
+        starsEarned,
+        questionsCompleted,
+      );
+      await persist(next);
+    },
+    [persist, progress],
+  );
+
+  const recordGuessWordLevelCompletion = useCallback(
+    async (
+      levelId: WordLevelId,
+      starsEarned: number,
+      questionsCompleted: number,
+    ) => {
+      const next = applyGuessWordLevelCompletion(
+        progress,
+        levelId,
+        starsEarned,
+        questionsCompleted,
+      );
+      await persist(next);
+    },
+    [persist, progress],
+  );
+
+  const setSoundEnabled = useCallback(
+    async (enabled: boolean) => {
+      await persist({ ...progress, soundEnabled: enabled });
+    },
+    [persist, progress],
+  );
+
+  const clearProgress = useCallback(async () => {
+    const fresh = await resetProgress();
+    setProgress(fresh);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      progress,
+      isReady,
+      recordActivityCompletion,
+      recordGuessWordLevelCompletion,
+      setSoundEnabled,
+      clearProgress,
+    }),
+    [
+      progress,
+      isReady,
+      recordActivityCompletion,
+      recordGuessWordLevelCompletion,
+      setSoundEnabled,
+      clearProgress,
+    ],
+  );
+
+  return (
+    <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
+  );
+}
+
+export function useProgressContext(): ProgressContextValue {
+  const context = useContext(ProgressContext);
+  if (!context) {
+    throw new Error('useProgressContext must be used within ProgressProvider');
+  }
+  return context;
+}

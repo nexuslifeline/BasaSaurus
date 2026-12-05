@@ -1,0 +1,276 @@
+import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from 'expo-av';
+import * as Speech from 'expo-speech';
+import { Platform } from 'react-native';
+
+import {
+  feedbackAudioModules,
+  promptAudioModules,
+  syllableAudioModules,
+  wordAudioModules,
+} from '@/audio/audioManifest';
+
+/**
+ * Prefer local Filipino neural mp3s; fall back to device Speech TTS.
+ * Never throws — missing audio must not crash the app.
+ *
+ * Why English accent happens:
+ * - Mac/browser usually has NO Filipino system voice
+ * - Any text without a matching mp3 uses Speech.speak → English fallback
+ */
+
+export type SpeakOptions = {
+  language?: string;
+  rate?: number;
+  enabled?: boolean;
+};
+
+type ResolvedVoice = {
+  language: string;
+  voice?: string;
+  isFilipino: boolean;
+};
+
+let cachedVoice: ResolvedVoice | null = null;
+let voiceLookupPromise: Promise<ResolvedVoice> | null = null;
+let audioModeReady = false;
+let currentSound: Audio.Sound | null = null;
+
+function normalizeKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[!?.…,]+$/g, '')
+    .replace(/,/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/_/g, '-');
+}
+
+function normalizeLang(value: string): string {
+  return value.trim().toLowerCase().replace('_', '-');
+}
+
+function isFilipinoLanguage(language: string): boolean {
+  const normalized = normalizeLang(language);
+  return (
+    normalized === 'fil' ||
+    normalized === 'tl' ||
+    normalized.startsWith('fil-') ||
+    normalized.startsWith('tl-')
+  );
+}
+
+async function ensureAudioMode(): Promise<void> {
+  if (audioModeReady) {
+    return;
+  }
+
+  await Audio.setAudioModeAsync({
+    allowsRecordingIOS: false,
+    playsInSilentModeIOS: true,
+    staysActiveInBackground: false,
+    interruptionModeIOS: InterruptionModeIOS.DuckOthers,
+    interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
+    shouldDuckAndroid: true,
+    playThroughEarpieceAndroid: false,
+  });
+  audioModeReady = true;
+}
+
+async function stopSound(): Promise<void> {
+  if (!currentSound) {
+    return;
+  }
+
+  const previous = currentSound;
+  currentSound = null;
+  try {
+    await previous.stopAsync();
+  } catch {
+    // ignore
+  }
+  try {
+    await previous.unloadAsync();
+  } catch {
+    // ignore
+  }
+}
+
+async function playModule(moduleId: number, label: string): Promise<boolean> {
+  try {
+    await ensureAudioMode();
+    await stopSound();
+    await Speech.stop();
+
+    const { sound } = await Audio.Sound.createAsync(moduleId, {
+      shouldPlay: true,
+      volume: 1,
+    });
+    currentSound = sound;
+
+    sound.setOnPlaybackStatusUpdate((status) => {
+      if (!status.isLoaded) {
+        return;
+      }
+      if (status.didJustFinish) {
+        void sound.unloadAsync().catch(() => undefined);
+        if (currentSound === sound) {
+          currentSound = null;
+        }
+      }
+    });
+
+    return true;
+  } catch (error) {
+    if (__DEV__) {
+      console.warn(`[audio] mp3 play failed for "${label}"`, error);
+    }
+    return false;
+  }
+}
+
+async function resolveFilipinoVoice(): Promise<ResolvedVoice> {
+  if (cachedVoice) {
+    return cachedVoice;
+  }
+
+  if (!voiceLookupPromise) {
+    voiceLookupPromise = (async () => {
+      try {
+        const voices = await Speech.getAvailableVoicesAsync();
+        const filipinoVoice = voices.find((voice) =>
+          isFilipinoLanguage(voice.language),
+        );
+
+        if (filipinoVoice) {
+          cachedVoice = {
+            language: filipinoVoice.language,
+            voice: filipinoVoice.identifier,
+            isFilipino: true,
+          };
+          return cachedVoice;
+        }
+      } catch {
+        // ignore and fall through
+      }
+
+      cachedVoice = {
+        language: Platform.OS === 'ios' ? 'fil-PH' : 'fil',
+        isFilipino: false,
+      };
+      return cachedVoice;
+    })();
+  }
+
+  return voiceLookupPromise;
+}
+
+async function speakWithFallback(
+  text: string,
+  options: SpeakOptions = {},
+): Promise<void> {
+  if (options.enabled === false || !text.trim()) {
+    return;
+  }
+
+  try {
+    await stopSound();
+    await Speech.stop();
+    const resolved = await resolveFilipinoVoice();
+
+    if (__DEV__ && !resolved.isFilipino) {
+      console.warn(
+        `[audio] No Filipino system voice; using device TTS for "${text}"`,
+      );
+    }
+
+    Speech.speak(text, {
+      language: options.language ?? resolved.language,
+      voice: resolved.voice,
+      rate: options.rate ?? 0.85,
+      pitch: 1.05,
+      onError: () => {
+        // Graceful no-op if speech engine fails.
+      },
+    });
+  } catch {
+    // Swallow — audio is optional for gameplay.
+  }
+}
+
+function recordedModuleForPhrase(text: string): number | undefined {
+  const key = normalizeKey(text);
+  return feedbackAudioModules[key] ?? promptAudioModules[key];
+}
+
+export const audioService = {
+  async speakText(text: string, options?: SpeakOptions): Promise<void> {
+    if (options?.enabled === false) {
+      return;
+    }
+
+    const moduleId = recordedModuleForPhrase(text);
+    if (moduleId != null) {
+      const played = await playModule(moduleId, text);
+      if (played) {
+        return;
+      }
+    }
+
+    await speakWithFallback(text, options);
+  },
+
+  async speakSyllable(syllable: string, options?: SpeakOptions): Promise<void> {
+    if (options?.enabled === false) {
+      return;
+    }
+
+    const key = normalizeKey(syllable);
+    const moduleId = syllableAudioModules[key];
+    if (moduleId != null) {
+      const played = await playModule(moduleId, key);
+      if (played) {
+        return;
+      }
+    }
+
+    await speakWithFallback(syllable, options);
+  },
+
+  async speakWord(word: string, options?: SpeakOptions): Promise<void> {
+    if (options?.enabled === false) {
+      return;
+    }
+
+    const key = normalizeKey(word);
+    const moduleId = wordAudioModules[key];
+    if (moduleId != null) {
+      const played = await playModule(moduleId, key);
+      if (played) {
+        return;
+      }
+    }
+
+    await speakWithFallback(word, options);
+  },
+
+  async hasFilipinoVoice(): Promise<boolean> {
+    if (Object.keys(wordAudioModules).length > 0) {
+      return true;
+    }
+    const resolved = await resolveFilipinoVoice();
+    return resolved.isFilipino;
+  },
+
+  async hasRecordedWordAudio(): Promise<boolean> {
+    return Object.keys(wordAudioModules).length > 0;
+  },
+
+  async stop(): Promise<void> {
+    try {
+      await stopSound();
+      await Speech.stop();
+    } catch {
+      // ignore
+    }
+  },
+};

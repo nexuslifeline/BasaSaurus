@@ -1,0 +1,43 @@
+import { useCallback } from 'react';
+
+import { audioService } from '@/services/audioService';
+import { useProgress } from '@/hooks/useProgress';
+
+export function useAudio() {
+  const { progress } = useProgress();
+
+  const speak = useCallback(
+    async (text: string) => {
+      await audioService.speakText(text, { enabled: progress.soundEnabled });
+    },
+    [progress.soundEnabled],
+  );
+
+  const speakSyllable = useCallback(
+    async (syllable: string) => {
+      await audioService.speakSyllable(syllable, {
+        enabled: progress.soundEnabled,
+      });
+    },
+    [progress.soundEnabled],
+  );
+
+  const speakWord = useCallback(
+    async (word: string) => {
+      await audioService.speakWord(word, { enabled: progress.soundEnabled });
+    },
+    [progress.soundEnabled],
+  );
+
+  const stop = useCallback(async () => {
+    await audioService.stop();
+  }, []);
+
+  return {
+    speak,
+    speakSyllable,
+    speakWord,
+    stop,
+    soundEnabled: progress.soundEnabled,
+  };
+}
