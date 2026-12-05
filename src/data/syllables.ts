@@ -1,7 +1,6 @@
+import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
 import type { SyllableQuestion } from '@/types/learning';
-import { pickRandom, shuffle } from '@/utils/shuffle';
-
-const ROUND_SIZE = 5;
+import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export const vowelSet = ['A', 'E', 'I', 'O', 'U'] as const;
 
@@ -52,8 +51,10 @@ function buildChoices(correct: string, pool: string[]): string[] {
   return shuffle([correct, ...distractors]);
 }
 
-export function createSyllableQuestions(count = ROUND_SIZE): SyllableQuestion[] {
-  const selected = pickRandom(syllableCatalog, Math.min(count, syllableCatalog.length));
+export function createSyllableQuestions(
+  count = DEFAULT_QUESTIONS_PER_ROUND,
+): SyllableQuestion[] {
+  const selected = pickRandomFill(syllableCatalog, count);
 
   return selected.map((syllable, index) => {
     const family = familyFor(syllable);

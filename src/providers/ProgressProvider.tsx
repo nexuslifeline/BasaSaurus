@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { QuestionsPerRound } from '@/constants/gameplay';
 import {
   applyActivityCompletion,
   applyGuessWordLevelCompletion,
@@ -32,6 +33,7 @@ interface ProgressContextValue {
     questionsCompleted: number,
   ) => Promise<void>;
   setSoundEnabled: (enabled: boolean) => Promise<void>;
+  setQuestionsPerRound: (count: QuestionsPerRound) => Promise<void>;
   clearProgress: () => Promise<void>;
 }
 
@@ -106,10 +108,24 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [persist, progress],
   );
 
+  const setQuestionsPerRound = useCallback(
+    async (count: QuestionsPerRound) => {
+      await persist({ ...progress, questionsPerRound: count });
+    },
+    [persist, progress],
+  );
+
   const clearProgress = useCallback(async () => {
     const fresh = await resetProgress();
-    setProgress(fresh);
-  }, []);
+    // Keep parent preferences across progress reset.
+    const next = {
+      ...fresh,
+      soundEnabled: progress.soundEnabled,
+      questionsPerRound: progress.questionsPerRound,
+    };
+    setProgress(next);
+    await saveProgress(next);
+  }, [progress.questionsPerRound, progress.soundEnabled]);
 
   const value = useMemo(
     () => ({
@@ -118,6 +134,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordActivityCompletion,
       recordGuessWordLevelCompletion,
       setSoundEnabled,
+      setQuestionsPerRound,
       clearProgress,
     }),
     [
@@ -126,6 +143,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       recordActivityCompletion,
       recordGuessWordLevelCompletion,
       setSoundEnabled,
+      setQuestionsPerRound,
       clearProgress,
     ],
   );

@@ -10,3 +10,19 @@ export function shuffle<T>(items: readonly T[]): T[] {
 export function pickRandom<T>(items: readonly T[], count: number): T[] {
   return shuffle(items).slice(0, Math.min(count, items.length));
 }
+
+/** Prefer unique picks; if count exceeds pool, reshuffle and fill. */
+export function pickRandomFill<T>(items: readonly T[], count: number): T[] {
+  if (items.length === 0 || count <= 0) {
+    return [];
+  }
+  if (count <= items.length) {
+    return pickRandom(items, count);
+  }
+
+  const result: T[] = [];
+  while (result.length < count) {
+    result.push(...shuffle(items));
+  }
+  return result.slice(0, count);
+}

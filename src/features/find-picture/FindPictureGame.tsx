@@ -16,11 +16,15 @@ import { createFindPictureQuestions } from '@/data/findPictures';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
 import { useGameSession } from '@/hooks/useGameSession';
+import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 
 export function FindPictureGame() {
   const { speakWord } = useAudio();
-  const [questions] = useState(() => createFindPictureQuestions(5));
+  const { progress } = useProgress();
+  const [questions] = useState(() =>
+    createFindPictureQuestions(progress.questionsPerRound),
+  );
   const {
     currentQuestion,
     progressCurrent,

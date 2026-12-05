@@ -1,5 +1,6 @@
+import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
 import type { WordQuestion } from '@/types/learning';
-import { pickRandom, shuffle } from '@/utils/shuffle';
+import { pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export interface SentenceQuestion {
   id: string;
@@ -66,8 +67,10 @@ const sentenceBank: Array<{
   },
 ];
 
-export function createSentenceQuestions(count = 5): SentenceQuestion[] {
-  const selected = pickRandom(sentenceBank, Math.min(count, sentenceBank.length));
+export function createSentenceQuestions(
+  count = DEFAULT_QUESTIONS_PER_ROUND,
+): SentenceQuestion[] {
+  const selected = pickRandomFill(sentenceBank, count);
 
   return selected.map((item, index) => ({
     id: `sentence-${index + 1}`,

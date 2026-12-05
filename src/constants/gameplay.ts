@@ -12,3 +12,18 @@ export const FEEDBACK_TIMING = {
   /** Delay before speaking the answered word after "Tama!". */
   speakWordDelayMs: 450,
 } as const;
+
+/** Parent setting: how many questions each gameplay round uses. */
+export const QUESTIONS_PER_ROUND_OPTIONS = [5, 10, 15, 20] as const;
+export type QuestionsPerRound = (typeof QUESTIONS_PER_ROUND_OPTIONS)[number];
+export const DEFAULT_QUESTIONS_PER_ROUND: QuestionsPerRound = 10;
+
+export function normalizeQuestionsPerRound(value: unknown): QuestionsPerRound {
+  if (
+    typeof value === 'number' &&
+    (QUESTIONS_PER_ROUND_OPTIONS as readonly number[]).includes(value)
+  ) {
+    return value as QuestionsPerRound;
+  }
+  return DEFAULT_QUESTIONS_PER_ROUND;
+}

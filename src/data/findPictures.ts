@@ -1,15 +1,14 @@
+import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
 import { level1Words } from '@/data/words/level1';
 import type { FindPictureQuestion } from '@/types/learning';
-import { pickRandom, shuffle } from '@/utils/shuffle';
-
-const ROUND_SIZE = 5;
+import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export function createFindPictureQuestions(
-  count = ROUND_SIZE,
+  count = DEFAULT_QUESTIONS_PER_ROUND,
 ): FindPictureQuestion[] {
-  const selected = pickRandom(level1Words, Math.min(count, level1Words.length));
+  const selected = pickRandomFill(level1Words, count);
 
-  return selected.map((word) => {
+  return selected.map((word, index) => {
     const distractors = pickRandom(
       level1Words.filter((item) => item.id !== word.id),
       2,
@@ -18,7 +17,7 @@ export function createFindPictureQuestions(
     const imageChoices = shuffle([word.imageKey, ...distractors]);
 
     return {
-      id: `find-${word.id}`,
+      id: `find-${word.id}-${index + 1}`,
       word: word.word,
       imageChoices,
       correctImageKey: word.imageKey,

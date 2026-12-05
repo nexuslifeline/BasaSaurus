@@ -15,6 +15,7 @@ import { createSyllableQuestions } from '@/data/syllables';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
 import { useGameSession } from '@/hooks/useGameSession';
+import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 
@@ -24,7 +25,10 @@ import type { AnswerState } from '@/types/game';
  */
 export function SyllablesGame() {
   const { speakSyllable } = useAudio();
-  const [questions] = useState(() => createSyllableQuestions(5));
+  const { progress } = useProgress();
+  const [questions] = useState(() =>
+    createSyllableQuestions(progress.questionsPerRound),
+  );
   const lastAutoPlayedId = useRef<string | null>(null);
 
   const {

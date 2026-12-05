@@ -106,11 +106,49 @@ export function renderWordSvg(imageKey: string) {
     case 'laro':
       return (
         <>
-          <Circle cx="80" cy="82" r="46" fill="#FF8C42" />
-          <Path d="M80 36 C98 54, 98 110, 80 128 C62 110, 62 54, 80 36 Z" fill="#FFF8E7" />
-          <Path d="M36 82 H124" stroke="#FFFFFF" strokeWidth="5" />
-          <Path d="M48 52 Q80 68 112 52" stroke="#FFFFFF" strokeWidth="4" fill="none" />
-          <Path d="M48 112 Q80 96 112 112" stroke="#FFFFFF" strokeWidth="4" fill="none" />
+          {/* Ground shadow */}
+          <Ellipse cx="80" cy="138" rx="40" ry="8" fill="rgba(47,74,42,0.16)" />
+          {/* Classic red play ball with clear panel seams */}
+          <Circle cx="80" cy="78" r="48" fill="#E53935" />
+          <Circle cx="80" cy="78" r="48" fill="none" stroke="#B71C1C" strokeWidth="3" />
+          {/* Vertical seam band */}
+          <Path
+            d="M80 30 C102 46, 102 110, 80 126 C58 110, 58 46, 80 30 Z"
+            fill="#FFF8E7"
+          />
+          {/* Horizontal equator */}
+          <Path
+            d="M34 78 Q80 92 126 78"
+            stroke="#FFF8E7"
+            strokeWidth="7"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <Path
+            d="M34 78 Q80 64 126 78"
+            stroke="#FFCDD2"
+            strokeWidth="3"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Upper / lower curved panel lines */}
+          <Path
+            d="M42 50 Q80 66 118 50"
+            stroke="#FFF8E7"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <Path
+            d="M42 106 Q80 90 118 106"
+            stroke="#FFF8E7"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Shine so it reads as a round 3D ball */}
+          <Ellipse cx="58" cy="56" rx="14" ry="10" fill="#FFCDD2" opacity={0.9} />
+          <Circle cx="52" cy="50" r="5" fill="#FFFFFF" opacity={0.85} />
         </>
       );
 
@@ -141,12 +179,62 @@ export function renderWordSvg(imageKey: string) {
     case 'puno':
       return (
         <>
-          <Rect x="70" y="96" width="20" height="40" rx="6" fill="#8D6E63" />
-          <Circle cx="80" cy="70" r="42" fill="#5BBF6A" />
-          <Circle cx="58" cy="78" r="22" fill="#6BCB77" />
-          <Circle cx="104" cy="78" r="22" fill="#6BCB77" />
-          <Circle cx="80" cy="52" r="20" fill="#81C784" />
-          <Ellipse cx="80" cy="144" rx="36" ry="6" fill="rgba(47,74,42,0.15)" />
+          {/* Ground */}
+          <Ellipse cx="80" cy="146" rx="52" ry="8" fill="rgba(47,74,42,0.16)" />
+          <Path
+            d="M36 146 Q80 136 124 146"
+            stroke="#8BC34A"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+            opacity={0.55}
+          />
+          {/* Trunk with slight taper + bark hint */}
+          <Path
+            d="M70 88 C68 110, 68 128, 64 146 L96 146 C92 128, 92 110, 90 88 Z"
+            fill="#8D6E63"
+          />
+          <Path
+            d="M76 96 C74 116, 74 132, 72 142"
+            stroke="#6D4C41"
+            strokeWidth="3"
+            fill="none"
+            strokeLinecap="round"
+            opacity={0.55}
+          />
+          <Path
+            d="M86 100 C85 118, 86 132, 88 142"
+            stroke="#A1887F"
+            strokeWidth="2.5"
+            fill="none"
+            strokeLinecap="round"
+            opacity={0.7}
+          />
+          {/* Side branches into canopy */}
+          <Path
+            d="M74 100 Q52 92 44 78"
+            stroke="#8D6E63"
+            strokeWidth="8"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <Path
+            d="M86 98 Q108 90 118 76"
+            stroke="#8D6E63"
+            strokeWidth="8"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Leafy canopy — layered crowns so it reads as a tree */}
+          <Circle cx="48" cy="70" r="26" fill="#43A047" />
+          <Circle cx="112" cy="70" r="26" fill="#43A047" />
+          <Circle cx="80" cy="48" r="34" fill="#4CAF50" />
+          <Circle cx="62" cy="58" r="24" fill="#66BB6A" />
+          <Circle cx="98" cy="58" r="24" fill="#66BB6A" />
+          <Circle cx="80" cy="36" r="22" fill="#81C784" />
+          {/* Leaf highlights */}
+          <Ellipse cx="68" cy="40" rx="10" ry="7" fill="#A5D6A7" opacity={0.85} />
+          <Ellipse cx="96" cy="48" rx="8" ry="6" fill="#C8E6C9" opacity={0.75} />
         </>
       );
 

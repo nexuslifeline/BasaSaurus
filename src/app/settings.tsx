@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 
@@ -7,6 +7,10 @@ import { IconButton } from '@/components/common/IconButton';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
 import { colors } from '@/constants/colors';
+import {
+  QUESTIONS_PER_ROUND_OPTIONS,
+  type QuestionsPerRound,
+} from '@/constants/gameplay';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { useProgress } from '@/hooks/useProgress';
@@ -15,7 +19,12 @@ import { safeGoBack } from '@/utils/navigation';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { progress, setSoundEnabled, clearProgress } = useProgress();
+  const {
+    progress,
+    setSoundEnabled,
+    setQuestionsPerRound,
+    clearProgress,
+  } = useProgress();
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [hasFilipinoVoice, setHasFilipinoVoice] = useState<boolean | null>(null);
 
@@ -30,7 +39,6 @@ export default function SettingsScreen() {
       mounted = false;
     };
   }, []);
-
 
   const handleReset = () => {
     if (!confirmingReset) {
@@ -99,6 +107,39 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Bilang ng tanong</Text>
+        <Text style={styles.settingHint}>
+          Ilang tanong bawat laro (pantig, buoin, hulaan, atbp.)
+        </Text>
+        <View style={styles.optionRow}>
+          {QUESTIONS_PER_ROUND_OPTIONS.map((count) => {
+            const selected = progress.questionsPerRound === count;
+            return (
+              <Pressable
+                key={count}
+                onPress={() => {
+                  void setQuestionsPerRound(count as QuestionsPerRound);
+                }}
+                style={[styles.optionChip, selected && styles.optionChipSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${count} tanong`}
+              >
+                <Text
+                  style={[
+                    styles.optionChipText,
+                    selected && styles.optionChipTextSelected,
+                  ]}
+                >
+                  {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={styles.card}>
         <Text style={styles.sectionTitle}>Progreso</Text>
         <Text style={styles.stat}>Bituin: {progress.totalStars}</Text>
         <Text style={styles.stat}>Antas: {progress.currentLevel}</Text>
@@ -155,6 +196,40 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.lg,
     color: colors.text,
     marginBottom: spacing.sm,
+  },
+  settingHint: {
+    fontFamily: fonts.bodyRegular,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+    marginBottom: spacing.md,
+    lineHeight: 20,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  optionChip: {
+    minWidth: 64,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    borderWidth: 3,
+    borderColor: colors.creamDark,
+    backgroundColor: colors.cream,
+    alignItems: 'center',
+  },
+  optionChipSelected: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  optionChipText: {
+    fontFamily: fonts.heading,
+    fontSize: fontSizes.lg,
+    color: colors.textSoft,
+  },
+  optionChipTextSelected: {
+    color: colors.primaryDark,
   },
   row: {
     flexDirection: 'row',

@@ -38,7 +38,9 @@ export function GuessWordLevelSelect({ onSelectLevel }: GuessWordLevelSelectProp
       <View style={styles.hero}>
         <Mascot expression="excited" size={120} />
         <Text style={styles.heading}>Pumili ng antas</Text>
-        <Text style={styles.subheading}>5 tanong bawat laro</Text>
+        <Text style={styles.subheading}>
+          {progress.questionsPerRound} tanong bawat laro
+        </Text>
       </View>
 
       <View style={styles.list}>

@@ -1,8 +1,8 @@
+import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
 import { level1Words } from '@/data/words/level1';
 import type { WordDefinition } from '@/types/learning';
-import { pickRandom, shuffle } from '@/utils/shuffle';
+import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
-const ROUND_SIZE = 5;
 /** Total pantig chips shown (correct syllables + distractors). */
 const BANK_SIZE = 4;
 
@@ -41,12 +41,14 @@ function buildBank(word: WordDefinition, pool: WordDefinition[]): string[] {
   return shuffle([...word.syllables, ...extras]);
 }
 
-export function createBuildWordQuestions(count = ROUND_SIZE): BuildWordQuestion[] {
+export function createBuildWordQuestions(
+  count = DEFAULT_QUESTIONS_PER_ROUND,
+): BuildWordQuestion[] {
   const pool = level1Words.filter((word) => word.syllables.length >= 2);
-  const selected = pickRandom(pool, Math.min(count, pool.length));
+  const selected = pickRandomFill(pool, count);
 
-  return selected.map((word) => ({
-    id: `build-${word.id}`,
+  return selected.map((word, index) => ({
+    id: `build-${word.id}-${index + 1}`,
     word: word.word,
     syllables: word.syllables,
     imageKey: word.imageKey,

@@ -14,8 +14,8 @@ describe('word levels', () => {
     }
   });
 
-  it('creates a 5-question round without duplicate ids', () => {
-    const round = createGuessWordRound(1);
+  it('creates a round of the requested length without duplicate ids', () => {
+    const round = createGuessWordRound(1, 5);
     expect(round).toHaveLength(5);
     const ids = round.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -23,5 +23,11 @@ describe('word levels', () => {
       expect(question.choices).toHaveLength(3);
       expect(question.choices).toContain(question.correctAnswer);
     }
+  });
+
+  it('can fill beyond the unique word pool when requested', () => {
+    const round = createGuessWordRound(1, 20);
+    expect(round).toHaveLength(20);
+    expect(new Set(round.map((item) => item.id)).size).toBe(20);
   });
 });

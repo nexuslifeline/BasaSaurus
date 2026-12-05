@@ -16,12 +16,16 @@ import { createSentenceQuestions } from '@/data/sentences';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
 import { useGameSession } from '@/hooks/useGameSession';
+import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 
 export function SentencesGame() {
   const { speak, speakWord } = useAudio();
-  const [questions] = useState(() => createSentenceQuestions(5));
+  const { progress } = useProgress();
+  const [questions] = useState(() =>
+    createSentenceQuestions(progress.questionsPerRound),
+  );
   const {
     currentQuestion,
     progressCurrent,

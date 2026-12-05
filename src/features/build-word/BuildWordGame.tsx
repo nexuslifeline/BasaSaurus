@@ -15,6 +15,7 @@ import { fonts, fontSizes } from '@/constants/typography';
 import { createBuildWordQuestions, type BuildWordQuestion } from '@/data/buildWords';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
+import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import { calculateStars } from '@/utils/scoring';
 
@@ -24,7 +25,10 @@ import { calculateStars } from '@/utils/scoring';
  */
 export function BuildWordGame() {
   const { speakWord } = useAudio();
-  const [questions] = useState(() => createBuildWordQuestions(5));
+  const { progress } = useProgress();
+  const [questions] = useState(() =>
+    createBuildWordQuestions(progress.questionsPerRound),
+  );
   const [index, setIndex] = useState(0);
   const [filled, setFilled] = useState<string[]>([]);
   const [usedBankIndexes, setUsedBankIndexes] = useState<number[]>([]);

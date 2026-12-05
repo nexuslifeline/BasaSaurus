@@ -1,3 +1,7 @@
+import {
+  DEFAULT_QUESTIONS_PER_ROUND,
+  type QuestionsPerRound,
+} from '@/constants/gameplay';
 import type { WordLevelId } from '@/types/learning';
 
 export interface ActivityProgress {
@@ -22,6 +26,8 @@ export interface ProgressState {
   guessWordLevels: Record<string, GuessWordLevelProgress>;
   unlockedGuessWordLevel: WordLevelId;
   soundEnabled: boolean;
+  /** Questions per gameplay round (parent setting). */
+  questionsPerRound: QuestionsPerRound;
   lastActivityId?: string;
 }
 
@@ -34,4 +40,5 @@ export const DEFAULT_PROGRESS: ProgressState = {
   guessWordLevels: {},
   unlockedGuessWordLevel: 1,
   soundEnabled: true,
+  questionsPerRound: DEFAULT_QUESTIONS_PER_ROUND,
 };

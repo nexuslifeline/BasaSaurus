@@ -7,9 +7,10 @@ import type {
   WordLevelId,
   WordQuestion,
 } from '@/types/learning';
-import { pickRandom, shuffle } from '@/utils/shuffle';
+import { DEFAULT_QUESTIONS_PER_ROUND } from '@/constants/gameplay';
+import { pickRandom, pickRandomFill, shuffle } from '@/utils/shuffle';
 
-export const ROUND_SIZE = 5;
+export { DEFAULT_QUESTIONS_PER_ROUND as ROUND_SIZE } from '@/constants/gameplay';
 export const MIN_WORDS_PER_LEVEL = 15;
 
 export const wordLevels: WordLevelDefinition[] = [
@@ -97,12 +98,15 @@ function buildChoices(
   return shuffle([correct.word, ...distractors]);
 }
 
-export function createGuessWordRound(levelId: WordLevelId): WordQuestion[] {
+export function createGuessWordRound(
+  levelId: WordLevelId,
+  count = DEFAULT_QUESTIONS_PER_ROUND,
+): WordQuestion[] {
   const level = getWordLevel(levelId);
-  const selected = pickRandom(level.words, Math.min(ROUND_SIZE, level.words.length));
+  const selected = pickRandomFill(level.words, count);
 
-  return selected.map((word) => ({
-    id: word.id,
+  return selected.map((word, index) => ({
+    id: `${word.id}-${index + 1}`,
     word: word.word,
     syllables: word.syllables,
     imageKey: word.imageKey,
