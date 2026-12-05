@@ -45,19 +45,15 @@ export default function MapScreen() {
   };
 
   const cards = activities.map((activity, index) => {
-    const activityProgress = progress.activities[activity.id];
-    const bar =
-      activity.status === 'coming-soon'
-        ? 0
-        : Math.min(1, (activityProgress?.completedCount ?? 0) / 3);
     const offset = useGrid ? 'none' : index % 2 === 0 ? 'left' : 'right';
+    const bestStars = progress.activities[activity.id]?.bestStars ?? 0;
 
     return (
       <View key={activity.id} style={useGrid ? styles.gridItem : styles.pathItem}>
         <ActivityCard
           activity={activity}
-          progress={bar}
           step={index + 1}
+          bestStars={bestStars}
           recommended={activity.id === recommendedId}
           offset={offset}
           compact

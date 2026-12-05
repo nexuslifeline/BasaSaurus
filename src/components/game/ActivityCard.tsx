@@ -1,18 +1,20 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { Lock, Star } from 'lucide-react-native';
 
-import { ProgressBar } from '@/components/common/ProgressBar';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { activityIconById } from '@/data/activityIcons';
 import type { ActivityDefinition } from '@/types/learning';
 
+const MAX_ACTIVITY_STARS = 3;
+
 interface ActivityCardProps {
   activity: ActivityDefinition;
-  progress: number;
   onPress: () => void;
   step?: number;
+  /** Best stars earned on this activity (0–3). */
+  bestStars?: number;
   recommended?: boolean;
   offset?: 'left' | 'right' | 'none';
   /** Tighter layout so all map games can fit on one screen. */
@@ -21,9 +23,9 @@ interface ActivityCardProps {
 
 export function ActivityCard({
   activity,
-  progress,
   onPress,
   step,
+  bestStars = 0,
   recommended = false,
   offset = 'none',
   compact = false,
@@ -32,6 +34,8 @@ export function ActivityCard({
     activity.status === 'locked' || activity.status === 'coming-soon';
   const iconSource = activityIconById[activity.id];
   const iconSize = compact ? 52 : 56;
+  const filledStars = Math.max(0, Math.min(MAX_ACTIVITY_STARS, bestStars));
+  const starSize = compact ? 14 : 16;
 
   return (
     <Pressable
@@ -88,17 +92,32 @@ export function ActivityCard({
         <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={1}>
           {activity.title}
         </Text>
-        {!compact ? (
-          <Text style={styles.description}>{activity.description}</Text>
-        ) : null}
         {!isLocked ? (
-          <View style={styles.progressWrap}>
-            <ProgressBar
-              progress={progress}
-              color={activity.accentColor}
-              height={10}
-            />
-          </View>
+          <>
+            <Text
+              style={[styles.description, compact && styles.descriptionCompact]}
+              numberOfLines={compact ? 1 : 2}
+            >
+              {activity.description}
+            </Text>
+            <View
+              style={styles.starRow}
+              accessibilityLabel={`${filledStars} sa ${MAX_ACTIVITY_STARS} bituin`}
+            >
+              {Array.from({ length: MAX_ACTIVITY_STARS }).map((_, index) => {
+                const filled = index < filledStars;
+                return (
+                  <Star
+                    key={`star-${index}`}
+                    size={starSize}
+                    color={filled ? colors.accent : colors.locked}
+                    fill={filled ? colors.accent : 'transparent'}
+                    strokeWidth={2.5}
+                  />
+                );
+              })}
+            </View>
+          </>
         ) : (
           <View style={styles.lockedRow}>
             <Lock size={compact ? 14 : 16} color={colors.textMuted} />
@@ -232,9 +251,15 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyRegular,
     fontSize: fontSizes.sm,
     color: colors.textSoft,
-    marginBottom: spacing.sm,
+    marginTop: 2,
   },
-  progressWrap: {
+  descriptionCompact: {
+    marginTop: 2,
+  },
+  starRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
     marginTop: 4,
   },
   lockedRow: {

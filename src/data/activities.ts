@@ -23,7 +23,7 @@ export const activities: ActivityDefinition[] = [
   {
     id: 'guess-word',
     title: 'Hulaan ang Salita',
-    description: '3 antas · ayusin sa settings',
+    description: 'Piliin ang tamang salita',
     accentColor: colors.accent,
     iconKey: 'guess-word',
     status: 'unlocked',
