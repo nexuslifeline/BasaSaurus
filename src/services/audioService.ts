@@ -44,11 +44,42 @@ let voiceLookupPromise: Promise<ResolvedVoice> | null = null;
 let audioModeReady = false;
 let currentPlayer: AudioPlayer | null = null;
 let playbackDoneResolve: (() => void) | null = null;
+/** Bumped on every new speak/stop so in-flight loads never play or clear a newer clip. */
+let playEpoch = 0;
+/** Serialize play/stop so overlapping taps don't abandon both clips. */
+let playGate: Promise<void> = Promise.resolve();
 
 function resolvePlaybackDone() {
   const resolve = playbackDoneResolve;
   playbackDoneResolve = null;
   resolve?.();
+}
+
+function nextPlayEpoch(): number {
+  playEpoch += 1;
+  // Unblock waitUntilDone waiters superseded by a newer speak/stop.
+  resolvePlaybackDone();
+  return playEpoch;
+}
+
+function isCurrentEpoch(epoch: number): boolean {
+  return epoch === playEpoch;
+}
+
+async function withPlayGate<T>(work: () => Promise<T>): Promise<T> {
+  let release!: () => void;
+  const previous = playGate;
+  playGate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous.catch(() => {
+    // ignore prior failures — gate must keep moving
+  });
+  try {
+    return await work();
+  } finally {
+    release();
+  }
 }
 
 /** Match generate-audio.py — Abakada pantig vowels: ah/eh/ee/oh/oo. */
@@ -143,7 +174,8 @@ function releasePlayer(player: AudioPlayer | null) {
   }
 }
 
-async function stopSound(): Promise<void> {
+/** Stop current mp3 without bumping epoch (caller owns epoch). */
+function stopSoundSync(): void {
   resolvePlaybackDone();
 
   if (!currentPlayer) {
@@ -155,92 +187,156 @@ async function stopSound(): Promise<void> {
   releasePlayer(previous);
 }
 
+/**
+ * Invalidate in-flight audio and stop whatever is playing.
+ * Newer speak/stop calls bump playEpoch so stale loads never resume.
+ */
+async function interruptPlayback(): Promise<void> {
+  nextPlayEpoch();
+  stopSoundSync();
+  try {
+    await Speech.stop();
+  } catch {
+    // ignore
+  }
+}
+
+async function waitUntilPlayerLoaded(
+  player: AudioPlayer,
+  label: string,
+  epoch: number,
+): Promise<void> {
+  if (player.isLoaded) {
+    return;
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let subscription: { remove: () => void } | null = null;
+
+    const finish = (err?: Error) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timeout);
+      try {
+        subscription?.remove();
+      } catch {
+        // ignore
+      }
+      if (err) {
+        reject(err);
+      } else {
+        resolve();
+      }
+    };
+
+    const timeout = setTimeout(() => {
+      finish(new Error(`Timed out loading audio for "${label}"`));
+    }, 4000);
+
+    subscription = player.addListener('playbackStatusUpdate', (status) => {
+      if (!isCurrentEpoch(epoch)) {
+        finish();
+        return;
+      }
+      if (status.isLoaded) {
+        finish();
+      }
+    });
+
+    if (player.isLoaded || !isCurrentEpoch(epoch)) {
+      finish();
+    }
+  });
+}
+
 async function playModule(
   moduleId: number,
   label: string,
   waitUntilDone = false,
 ): Promise<boolean> {
-  try {
-    await ensureAudioMode();
-    await stopSound();
-    await Speech.stop();
+  const epoch = nextPlayEpoch();
 
-    // Wait until the asset is loaded before play() — otherwise some pantig
-    // clips (esp. short ones) can start “silently” and never audibly play.
-    const player = createAudioPlayer(moduleId, { updateInterval: 100 });
-    player.volume = 1;
-    currentPlayer = player;
-
-    await new Promise<void>((resolve, reject) => {
-      let settled = false;
-      const finish = (err?: Error) => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        clearTimeout(timeout);
-        if (err) {
-          reject(err);
-        } else {
-          resolve();
-        }
-      };
-
-      const timeout = setTimeout(() => {
-        finish(new Error(`Timed out loading audio for "${label}"`));
-      }, 4000);
-
-      if (player.isLoaded) {
-        finish();
-        return;
-      }
-
-      player.addListener('playbackStatusUpdate', (status) => {
-        if (status.isLoaded) {
-          finish();
-        }
-      });
-    });
-
-    if (currentPlayer !== player) {
-      releasePlayer(player);
+  return withPlayGate(async () => {
+    // A newer speak/stop won while we waited for the gate.
+    if (!isCurrentEpoch(epoch)) {
       return false;
     }
 
-    player.play();
+    try {
+      await ensureAudioMode();
+      stopSoundSync();
+      try {
+        await Speech.stop();
+      } catch {
+        // ignore
+      }
 
-    if (!waitUntilDone) {
+      if (!isCurrentEpoch(epoch)) {
+        return false;
+      }
+
+      // Wait until loaded before play() — short pantig can otherwise "play" silently.
+      const player = createAudioPlayer(moduleId, { updateInterval: 100 });
+      player.volume = 1;
+      currentPlayer = player;
+
+      await waitUntilPlayerLoaded(player, label, epoch);
+
+      if (!isCurrentEpoch(epoch) || currentPlayer !== player) {
+        releasePlayer(player);
+        if (currentPlayer === player) {
+          currentPlayer = null;
+        }
+        return false;
+      }
+
+      const clearIfCurrent = () => {
+        if (!isCurrentEpoch(epoch)) {
+          return;
+        }
+        if (currentPlayer === player) {
+          currentPlayer = null;
+        }
+        releasePlayer(player);
+        resolvePlaybackDone();
+      };
+
       player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
-          releasePlayer(player);
-          if (currentPlayer === player) {
-            currentPlayer = null;
-          }
+          clearIfCurrent();
         }
       });
-      return true;
-    }
 
-    await new Promise<void>((resolve) => {
-      playbackDoneResolve = resolve;
-      player.addListener('playbackStatusUpdate', (status) => {
-        if (status.didJustFinish) {
-          releasePlayer(player);
-          if (currentPlayer === player) {
-            currentPlayer = null;
-          }
-          resolvePlaybackDone();
-        }
+      player.play();
+
+      if (!waitUntilDone) {
+        return true;
+      }
+
+      if (!isCurrentEpoch(epoch)) {
+        return false;
+      }
+
+      await new Promise<void>((resolve) => {
+        playbackDoneResolve = resolve;
       });
-    });
 
-    return true;
-  } catch (error) {
-    if (__DEV__) {
-      console.warn(`[audio] mp3 play failed for "${label}"`, error);
+      return isCurrentEpoch(epoch);
+    } catch (error) {
+      if (__DEV__) {
+        console.warn(`[audio] mp3 play failed for "${label}"`, error);
+      }
+      if (currentPlayer) {
+        const abandoned = currentPlayer;
+        currentPlayer = null;
+        releasePlayer(abandoned);
+      }
+      return false;
     }
-    return false;
-  }
+  });
 }
 
 async function resolveFilipinoVoice(): Promise<ResolvedVoice> {
@@ -287,45 +383,67 @@ async function speakWithFallback(
     return;
   }
 
-  try {
-    await stopSound();
-    await Speech.stop();
-    const resolved = await resolveFilipinoVoice();
+  const epoch = nextPlayEpoch();
 
-    if (__DEV__ && !resolved.isFilipino) {
-      console.warn(
-        `[audio] No Filipino system voice; using device TTS for "${text}"`,
-      );
-    }
-
-    const speakArgs = {
-      language: options.language ?? resolved.language,
-      voice: resolved.voice,
-      rate: options.rate ?? 0.85,
-      pitch: 1.05,
-    };
-
-    if (!options.waitUntilDone) {
-      Speech.speak(text, {
-        ...speakArgs,
-        onError: () => {
-          // Graceful no-op if speech engine fails.
-        },
-      });
+  await withPlayGate(async () => {
+    if (!isCurrentEpoch(epoch)) {
       return;
     }
 
-    await new Promise<void>((resolve) => {
-      Speech.speak(text, {
-        ...speakArgs,
-        onDone: () => resolve(),
-        onStopped: () => resolve(),
-        onError: () => resolve(),
+    try {
+      stopSoundSync();
+      try {
+        await Speech.stop();
+      } catch {
+        // ignore
+      }
+
+      if (!isCurrentEpoch(epoch)) {
+        return;
+      }
+
+      const resolved = await resolveFilipinoVoice();
+
+      if (!isCurrentEpoch(epoch)) {
+        return;
+      }
+
+      if (__DEV__ && !resolved.isFilipino) {
+        console.warn(
+          `[audio] No Filipino system voice; using device TTS for "${text}"`,
+        );
+      }
+
+      const speakArgs = {
+        language: options.language ?? resolved.language,
+        voice: resolved.voice,
+        rate: options.rate ?? 0.85,
+        pitch: 1.05,
+      };
+
+      if (!options.waitUntilDone) {
+        Speech.speak(text, {
+          ...speakArgs,
+          onError: () => {
+            // Graceful no-op if speech engine fails.
+          },
+        });
+        return;
+      }
+
+      await new Promise<void>((resolve) => {
+        playbackDoneResolve = resolve;
+        Speech.speak(text, {
+          ...speakArgs,
+          onDone: () => resolvePlaybackDone(),
+          onStopped: () => resolvePlaybackDone(),
+          onError: () => resolvePlaybackDone(),
+        });
       });
-    });
-  } catch {
-    // Swallow — audio is optional for gameplay.
-  }
+    } catch {
+      // Swallow — audio is optional for gameplay.
+    }
+  });
 }
 
 function recordedModuleForPhrase(text: string): number | undefined {
@@ -466,8 +584,7 @@ export const audioService = {
 
   async stop(): Promise<void> {
     try {
-      await stopSound();
-      await Speech.stop();
+      await interruptPlayback();
     } catch {
       // ignore
     }
