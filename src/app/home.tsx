@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Play, Settings } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BrandTagline } from '@/components/brand/BrandTagline';
 import { BrandWordmark } from '@/components/brand/BrandWordmark';
 import { ContentFrame } from '@/components/common/ContentFrame';
 import { IconButton } from '@/components/common/IconButton';
@@ -42,6 +43,7 @@ export default function HomeScreen() {
             <View style={[styles.hero, styles.heroLandscape]}>
               <View style={[styles.copy, styles.copyLandscape]}>
                 <BrandWordmark size="title" align="left" stacked />
+                <BrandTagline width={148} align="left" style={styles.tagline} />
                 <View style={styles.actionsInline}>
                   <PrimaryButton
                     label={playLabel}
@@ -64,6 +66,7 @@ export default function HomeScreen() {
             <>
               <View style={styles.brandTop}>
                 <BrandWordmark size="hero" align="center" stacked />
+                <BrandTagline width={172} align="center" style={styles.tagline} />
               </View>
               <View style={styles.mascotStage}>
                 <Mascot
@@ -109,6 +112,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
+  },
+  tagline: {
+    marginTop: spacing.xs,
   },
   mascotStage: {
     flex: 1,

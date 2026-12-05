@@ -18,14 +18,14 @@ export function useContentLayout() {
   const contentMaxWidth = isWide ? (isLandscape ? 960 : 560) : undefined;
   const frameWidth = contentMaxWidth ? Math.min(width, contentMaxWidth) : width;
   const usableHomeWidth = Math.max(240, frameWidth - spacing.lg * 2);
-  /** Portrait: mascot owns the middle; leave room for wordmark + CTA. */
+  /** Portrait: mascot owns the middle under the top wordmark. */
   const homeMascotSize = Math.round(
     clamp(
       isLandscape
-        ? Math.min(usableHomeWidth / 1.7, height * 0.62)
-        : Math.min(usableHomeWidth / 1.35, height * 0.42),
-      isLandscape ? 170 : 230,
-      isWide ? (isLandscape ? 320 : 380) : isLandscape ? 230 : 320,
+        ? Math.min(usableHomeWidth / 1.4, height * 0.7)
+        : Math.min(usableHomeWidth / 1.05, height * 0.54),
+      isLandscape ? 190 : 280,
+      isWide ? (isLandscape ? 360 : 440) : isLandscape ? 260 : 380,
     ),
   );
 
