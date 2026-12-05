@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -33,7 +33,9 @@ export default function SettingsScreen() {
     setQuestionsPerRound,
     clearProgress,
   } = useProgress();
-  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [resetModalVisible, setResetModalVisible] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [hasFilipinoVoice, setHasFilipinoVoice] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -48,32 +50,30 @@ export default function SettingsScreen() {
     };
   }, []);
 
-  const handleReset = () => {
-    if (!confirmingReset) {
-      setConfirmingReset(true);
+  const openResetModal = () => {
+    setResetDone(false);
+    setResetModalVisible(true);
+  };
+
+  const closeResetModal = () => {
+    if (resetting) {
       return;
     }
+    setResetModalVisible(false);
+    setResetDone(false);
+  };
 
-    Alert.alert(
-      'I-reset ang progreso?',
-      'Mawawala ang mga bituin at koleksyon. Sigurado ka ba?',
-      [
-        {
-          text: 'Hindi',
-          style: 'cancel',
-          onPress: () => setConfirmingReset(false),
-        },
-        {
-          text: 'Oo, i-reset',
-          style: 'destructive',
-          onPress: async () => {
-            await clearProgress();
-            setConfirmingReset(false);
-            Alert.alert('Tapos na', 'Na-reset ang progreso.');
-          },
-        },
-      ],
-    );
+  const confirmReset = async () => {
+    if (resetting) {
+      return;
+    }
+    setResetting(true);
+    try {
+      await clearProgress();
+      setResetDone(true);
+    } finally {
+      setResetting(false);
+    }
   };
 
   return (
@@ -173,13 +173,66 @@ export default function SettingsScreen() {
         </View>
 
         <PrimaryButton
-          label={
-            confirmingReset ? 'KUMPIRMAHIN ANG RESET' : 'I-RESET ANG PROGRESO'
-          }
-          onPress={handleReset}
-          variant={confirmingReset ? 'secondary' : 'ghost'}
+          label="I-RESET ANG PROGRESO"
+          onPress={openResetModal}
+          variant="ghost"
         />
       </ScrollView>
+
+      <Modal
+        visible={resetModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeResetModal}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={styles.modalBackdrop} onPress={closeResetModal} />
+          <View
+            style={styles.modalCard}
+            accessibilityViewIsModal
+            accessibilityLabel="Kumpirmahin ang reset"
+          >
+            {resetDone ? (
+              <>
+                <Text style={styles.modalTitle}>Tapos na</Text>
+                <Text style={styles.modalBody}>Na-reset ang progreso.</Text>
+                <PrimaryButton
+                  label="Sige"
+                  onPress={closeResetModal}
+                  variant="primary"
+                />
+              </>
+            ) : (
+              <>
+                <Text style={styles.modalTitle}>I-reset ang progreso?</Text>
+                <Text style={styles.modalBody}>
+                  Mawawala ang mga bituin, koleksyon, at natapos na laro.
+                  Mananatili ang settings ng tunog at bilang ng tanong.
+                </Text>
+                <View style={styles.modalActions}>
+                  <PrimaryButton
+                    label="Hindi"
+                    onPress={closeResetModal}
+                    variant="ghost"
+                    style={styles.modalActionBtn}
+                    disabled={resetting}
+                  />
+                  <PrimaryButton
+                    label={resetting ? 'Nagre-reset…' : 'Oo, i-reset'}
+                    onPress={() => {
+                      void confirmReset();
+                    }}
+                    variant="secondary"
+                    style={styles.modalActionBtn}
+                    disabled={resetting}
+                  />
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -281,5 +334,43 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.sm,
     color: colors.textMuted,
     lineHeight: 20,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
+  },
+  modalCard: {
+    backgroundColor: colors.card,
+    borderRadius: radii.lg,
+    borderWidth: 3,
+    borderColor: colors.creamDark,
+    padding: spacing.lg,
+    gap: spacing.md,
+    zIndex: 1,
+  },
+  modalTitle: {
+    fontFamily: fonts.display,
+    fontSize: fontSizes.xl,
+    color: colors.text,
+    textAlign: 'center',
+  },
+  modalBody: {
+    fontFamily: fonts.bodyRegular,
+    fontSize: fontSizes.md,
+    color: colors.textSoft,
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  modalActionBtn: {
+    flex: 1,
   },
 });

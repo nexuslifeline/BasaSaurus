@@ -1,6 +1,5 @@
 export const mascotMessages = {
   welcome: 'Tara, magbasa tayo!',
-  mapGreeting: 'Saan tayo magbabasa?',
   encourage: "Kaya mo 'yan!",
   correct: 'Tama!',
   great: 'Ang galing mo!',

@@ -17,6 +17,7 @@ import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
 import { safeGoBack } from '@/utils/navigation';
 
+
 const mapScene = require('../../assets/characters/map-scene.png');
 
 function getRecommendedActivityId(
@@ -32,7 +33,7 @@ function getRecommendedActivityId(
 export default function MapScreen() {
   const router = useRouter();
   const { progress } = useProgress();
-  const { isLandscape, isWide, isShort } = useContentLayout();
+  const { isLandscape, isWide } = useContentLayout();
   const recommendedId = getRecommendedActivityId(progress.activities);
   const useGrid = isLandscape || isWide;
 
@@ -52,13 +53,7 @@ export default function MapScreen() {
     const offset = useGrid ? 'none' : index % 2 === 0 ? 'left' : 'right';
 
     return (
-      <View
-        key={activity.id}
-        style={[
-          useGrid ? styles.gridItem : styles.pathItem,
-          !useGrid && !isShort && styles.pathItemFlex,
-        ]}
-      >
+      <View key={activity.id} style={useGrid ? styles.gridItem : styles.pathItem}>
         <ActivityCard
           activity={activity}
           progress={bar}
@@ -82,30 +77,20 @@ export default function MapScreen() {
               onPress={() => safeGoBack(router, '/home')}
               accessibilityLabel="Bumalik"
             />
-            <View style={styles.titleBlock}>
-              <Text style={styles.title} numberOfLines={1}>
-                Pulo ng Pagbasa
-              </Text>
-              <Text style={styles.subtitle}>{mascotMessages.mapGreeting}</Text>
-            </View>
             <StarBadge stars={progress.totalStars} />
           </View>
 
-          {isShort && !useGrid ? (
-            <ScrollView
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}
-            >
-              {cards}
-              <Text style={styles.hint}>{mascotMessages.encourage}</Text>
-            </ScrollView>
-          ) : (
-            <View style={[styles.board, useGrid && styles.boardGrid]}>
-              {cards}
-              <Text style={styles.hint}>{mascotMessages.encourage}</Text>
-            </View>
-          )}
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={[
+              styles.scrollContent,
+              useGrid && styles.scrollContentGrid,
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {cards}
+            <Text style={styles.hint}>{mascotMessages.encourage}</Text>
+          </ScrollView>
         </ContentFrame>
       </SafeAreaView>
     </SceneBackground>
@@ -116,61 +101,36 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
     marginBottom: spacing.md,
-  },
-  titleBlock: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: fontSizes.xl,
-    color: colors.text,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontFamily: fonts.heading,
-    fontSize: fontSizes.sm,
-    color: colors.textSoft,
-    textAlign: 'center',
-    marginTop: 2,
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    gap: spacing.sm,
+    gap: 12,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.lg,
+    flexGrow: 1,
   },
-  board: {
-    flex: 1,
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-  boardGrid: {
+  scrollContentGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignContent: 'flex-start',
     justifyContent: 'space-between',
+    gap: 12,
   },
   pathItem: {
     width: '100%',
   },
-  pathItemFlex: {
-    flex: 1,
-    justifyContent: 'center',
-  },
   gridItem: {
     width: '48%',
-    marginBottom: spacing.sm,
   },
   hint: {
     width: '100%',
@@ -178,6 +138,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyRegular,
     fontSize: fontSizes.md,
     color: colors.textSoft,
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
   },
 });

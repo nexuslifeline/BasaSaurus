@@ -43,6 +43,8 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     paddingHorizontal: spacing.lg,
+    // Extra air below the status-bar / notch safe inset.
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
   },
   decorTop: {

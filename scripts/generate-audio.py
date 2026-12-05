@@ -84,30 +84,26 @@ PROMPTS = {
     "buoin-ang-salita": "Buoin ang salita",
 }
 
-# Shared greeting + encourage, then per-game steps (ages 4–6).
-INTRO_GREETING = (
-    "Ako si Basa-Saurus! Tara, maglaro tayo para matuto kang magbasa!"
-)
-
+# Per-game how-to only (no “Ako si Basa-Saurus” — mascot is already on screen).
 INTROS = {
     "intro-syllables": (
-        f"{INTRO_GREETING} Sa laro na ito, pakinggan mo ang pantig. "
+        "Sa laro na ito, pakinggan mo ang pantig. "
         "Tapos, piliin ang tamang pantig."
     ),
     "intro-build-word": (
-        f"{INTRO_GREETING} Ayusin mo ang mga pantig "
+        "Ayusin mo ang mga pantig "
         "para mabuo ang salita ayon sa larawan."
     ),
     "intro-guess-word": (
-        f"{INTRO_GREETING} Tingnan ang larawan at piliin "
+        "Tingnan ang larawan at piliin "
         "ang tamang salita na tumutukoy sa pangalan ng larawan."
     ),
     "intro-find-picture": (
-        f"{INTRO_GREETING} Pakinggan mo ang salita "
+        "Pakinggan mo ang salita "
         "at piliin ang tamang larawan."
     ),
     "intro-sentences": (
-        f"{INTRO_GREETING} Basahin ang pangungusap o pakinggan ito "
+        "Basahin ang pangungusap o pakinggan ito "
         "upang mahanap ang nawawalang salita sa patlang."
     ),
 }

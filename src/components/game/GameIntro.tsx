@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, SkipForward } from 'lucide-react-native';
 
 import { IconButton } from '@/components/common/IconButton';
 import { Screen } from '@/components/common/Screen';
@@ -18,16 +18,18 @@ import { safeGoBack } from '@/utils/navigation';
 interface GameIntroProps {
   title: string;
   intro: GameIntroContent;
-  /** Continue into gameplay (marks intro seen). */
+  /** Continue into gameplay after VO (or skip). */
   onStart: () => void;
 }
 
-const AUTO_ADVANCE_PAUSE_MS = 700;
-const MUTED_READ_PAUSE_MS = 3200;
+/** Brief beat after VO so the last word isn't cut off by the transition. */
+const AUTO_ADVANCE_PAUSE_MS = 150;
+/** When sound is off, give kids time to read the bubble. */
+const MUTED_READ_PAUSE_MS = 2800;
 
 /**
- * First-time coach beat before a mini-game.
- * Back / Skip + auto-advance after Basa-Saurus VO.
+ * Coach beat before every mini-game.
+ * Back / Skip + auto-advance right after Basa-Saurus VO.
  */
 export function GameIntro({ title, intro, onStart }: GameIntroProps) {
   const router = useRouter();
@@ -132,17 +134,6 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
           onPress={handleBack}
           accessibilityLabel="Bumalik sa mapa"
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Laktawan ang intro"
-          onPress={finishIntro}
-          style={({ pressed }) => [
-            styles.skipButton,
-            pressed && styles.skipPressed,
-          ]}
-        >
-          <Text style={styles.skipLabel}>LAKTAWAN</Text>
-        </Pressable>
       </View>
 
       {isShort && !isLandscape ? (
@@ -157,6 +148,25 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
       ) : (
         coach
       )}
+
+      <View style={styles.footer}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Laktawan ang intro"
+          onPress={finishIntro}
+          style={({ pressed }) => [
+            styles.skipButton,
+            pressed && styles.skipPressed,
+          ]}
+        >
+          <Text style={styles.skipLabel}>LAKTAWAN</Text>
+          <SkipForward
+            size={22}
+            color={colors.primaryDark}
+            strokeWidth={2.75}
+          />
+        </Pressable>
+      </View>
     </Screen>
   );
 }
@@ -165,16 +175,24 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     marginBottom: spacing.sm,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
   },
   skipButton: {
     minHeight: 52,
     paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
     backgroundColor: colors.card,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
     borderWidth: 3,
     borderColor: colors.primarySoft,
   },

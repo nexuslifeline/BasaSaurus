@@ -1,18 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  BookOpen,
-  CircleHelp,
-  Image as ImageIcon,
-  Lock,
-  Puzzle,
-  Volume2,
-  type LucideIcon,
-} from 'lucide-react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Lock } from 'lucide-react-native';
 
 import { ProgressBar } from '@/components/common/ProgressBar';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
+import { activityIconById } from '@/data/activityIcons';
 import type { ActivityDefinition } from '@/types/learning';
 
 interface ActivityCardProps {
@@ -26,14 +19,6 @@ interface ActivityCardProps {
   compact?: boolean;
 }
 
-const ACTIVITY_ICONS: Record<string, LucideIcon> = {
-  syllables: Volume2,
-  'build-word': Puzzle,
-  'guess-word': CircleHelp,
-  'find-picture': ImageIcon,
-  sentences: BookOpen,
-};
-
 export function ActivityCard({
   activity,
   progress,
@@ -45,8 +30,8 @@ export function ActivityCard({
 }: ActivityCardProps) {
   const isLocked =
     activity.status === 'locked' || activity.status === 'coming-soon';
-  const Icon = ACTIVITY_ICONS[activity.id] ?? BookOpen;
-  const iconSize = compact ? 22 : 30;
+  const iconSource = activityIconById[activity.id];
+  const iconSize = compact ? 52 : 56;
 
   return (
     <Pressable
@@ -70,10 +55,15 @@ export function ActivityCard({
         style={[
           styles.iconWrap,
           compact && styles.iconWrapCompact,
-          { backgroundColor: activity.accentColor },
+          { borderColor: activity.accentColor },
         ]}
       >
-        <Icon color={colors.white} size={iconSize} strokeWidth={2.5} />
+        <Image
+          source={iconSource}
+          style={{ width: iconSize, height: iconSize }}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
         {step != null ? (
           <View style={[styles.stepBadge, compact && styles.stepBadgeCompact]}>
             <Text style={[styles.stepText, compact && styles.stepTextCompact]}>
@@ -106,7 +96,7 @@ export function ActivityCard({
             <ProgressBar
               progress={progress}
               color={activity.accentColor}
-              height={compact ? 8 : 10}
+              height={10}
             />
           </View>
         ) : (
@@ -142,16 +132,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   cardCompact: {
-    paddingVertical: spacing.sm,
+    paddingVertical: 12,
     paddingHorizontal: spacing.md,
     marginBottom: 0,
-    minHeight: 72,
+    minHeight: 88,
   },
   cardFull: {
     width: '100%',
   },
   cardPath: {
-    width: '94%',
+    width: '97%',
   },
   recommended: {
     borderWidth: 4,
@@ -175,11 +165,15 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.cream,
+    borderWidth: 2.5,
+    // Keep visible so the step badge can hang outside the tile.
+    overflow: 'visible',
   },
   iconWrapCompact: {
-    width: 48,
-    height: 48,
-    borderRadius: radii.sm,
+    width: 60,
+    height: 60,
+    borderRadius: radii.md,
   },
   stepBadge: {
     position: 'absolute',
@@ -196,12 +190,12 @@ const styles = StyleSheet.create({
     borderColor: colors.card,
   },
   stepBadgeCompact: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     top: -5,
     left: -5,
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
   },
   stepText: {
     fontFamily: fonts.display,
@@ -209,7 +203,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   stepTextCompact: {
-    fontSize: 10,
+    fontSize: fontSizes.xs,
   },
   content: {
     flex: 1,
@@ -231,7 +225,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   titleCompact: {
-    fontSize: fontSizes.md,
+    fontSize: fontSizes.lg,
     marginBottom: 0,
   },
   description: {
