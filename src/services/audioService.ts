@@ -1,4 +1,8 @@
-import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from 'expo-av';
+import {
+  createAudioPlayer,
+  setAudioModeAsync,
+  type AudioPlayer,
+} from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
@@ -38,7 +42,7 @@ type ResolvedVoice = {
 let cachedVoice: ResolvedVoice | null = null;
 let voiceLookupPromise: Promise<ResolvedVoice> | null = null;
 let audioModeReady = false;
-let currentSound: Audio.Sound | null = null;
+let currentPlayer: AudioPlayer | null = null;
 let playbackDoneResolve: (() => void) | null = null;
 
 function resolvePlaybackDone() {
@@ -99,37 +103,41 @@ async function ensureAudioMode(): Promise<void> {
     return;
   }
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    interruptionModeIOS: InterruptionModeIOS.DuckOthers,
-    interruptionModeAndroid: InterruptionModeAndroid.DuckOthers,
-    shouldDuckAndroid: true,
-    playThroughEarpieceAndroid: false,
+  await setAudioModeAsync({
+    playsInSilentMode: true,
+    shouldPlayInBackground: false,
+    interruptionMode: 'duckOthers',
+    allowsRecording: false,
   });
   audioModeReady = true;
+}
+
+function releasePlayer(player: AudioPlayer | null) {
+  if (!player) {
+    return;
+  }
+  try {
+    player.pause();
+  } catch {
+    // ignore
+  }
+  try {
+    player.remove();
+  } catch {
+    // ignore
+  }
 }
 
 async function stopSound(): Promise<void> {
   resolvePlaybackDone();
 
-  if (!currentSound) {
+  if (!currentPlayer) {
     return;
   }
 
-  const previous = currentSound;
-  currentSound = null;
-  try {
-    await previous.stopAsync();
-  } catch {
-    // ignore
-  }
-  try {
-    await previous.unloadAsync();
-  } catch {
-    // ignore
-  }
+  const previous = currentPlayer;
+  currentPlayer = null;
+  releasePlayer(previous);
 }
 
 async function playModule(
@@ -142,21 +150,16 @@ async function playModule(
     await stopSound();
     await Speech.stop();
 
-    const { sound } = await Audio.Sound.createAsync(moduleId, {
-      shouldPlay: true,
-      volume: 1,
-    });
-    currentSound = sound;
+    const player = createAudioPlayer(moduleId);
+    currentPlayer = player;
+    player.play();
 
     if (!waitUntilDone) {
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (!status.isLoaded) {
-          return;
-        }
+      player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
-          void sound.unloadAsync().catch(() => undefined);
-          if (currentSound === sound) {
-            currentSound = null;
+          releasePlayer(player);
+          if (currentPlayer === player) {
+            currentPlayer = null;
           }
         }
       });
@@ -165,14 +168,11 @@ async function playModule(
 
     await new Promise<void>((resolve) => {
       playbackDoneResolve = resolve;
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (!status.isLoaded) {
-          return;
-        }
+      player.addListener('playbackStatusUpdate', (status) => {
         if (status.didJustFinish) {
-          void sound.unloadAsync().catch(() => undefined);
-          if (currentSound === sound) {
-            currentSound = null;
+          releasePlayer(player);
+          if (currentPlayer === player) {
+            currentPlayer = null;
           }
           resolvePlaybackDone();
         }
