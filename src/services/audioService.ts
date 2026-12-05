@@ -363,9 +363,9 @@ async function resolveFilipinoVoice(): Promise<ResolvedVoice> {
 async function speakWithFallback(
   text: string,
   options: SpeakOptions = {},
-): Promise<void> {
+): Promise<boolean> {
   if (options.enabled === false || !text.trim()) {
-    return;
+    return false;
   }
 
   const epoch = nextPlayEpoch();
@@ -373,14 +373,14 @@ async function speakWithFallback(
   stopSpeechFireAndForget();
 
   if (!isCurrentEpoch(epoch)) {
-    return;
+    return false;
   }
 
   try {
     const resolved = await resolveFilipinoVoice();
 
     if (!isCurrentEpoch(epoch)) {
-      return;
+      return false;
     }
 
     if (__DEV__ && !resolved.isFilipino) {
@@ -403,7 +403,7 @@ async function speakWithFallback(
           // Graceful no-op if speech engine fails.
         },
       });
-      return;
+      return isCurrentEpoch(epoch);
     }
 
     await new Promise<void>((resolve) => {
@@ -415,8 +415,11 @@ async function speakWithFallback(
         onError: () => resolvePlaybackDone(),
       });
     });
+
+    return isCurrentEpoch(epoch);
   } catch {
     // Swallow — audio is optional for gameplay.
+    return false;
   }
 }
 
@@ -430,58 +433,62 @@ function recordedModuleForPhrase(text: string): number | undefined {
 }
 
 export const audioService = {
-  async speakText(text: string, options?: SpeakOptions): Promise<void> {
+  /** @returns false if disabled, interrupted, or play failed (caller may retry). */
+  async speakText(text: string, options?: SpeakOptions): Promise<boolean> {
     if (options?.enabled === false) {
-      return;
+      return false;
     }
 
     const moduleId = recordedModuleForPhrase(text);
     if (moduleId != null) {
       // Have a Filipino mp3 — never English-fallback if play was interrupted/failed.
-      await playModule(moduleId, text);
-      return;
+      return playModule(moduleId, text);
     }
 
-    await speakWithFallback(text, options);
+    return speakWithFallback(text, options);
   },
 
-  async speakSyllable(syllable: string, options?: SpeakOptions): Promise<void> {
+  /** @returns false if disabled, interrupted, or play failed (caller may retry). */
+  async speakSyllable(
+    syllable: string,
+    options?: SpeakOptions,
+  ): Promise<boolean> {
     if (options?.enabled === false) {
-      return;
+      return false;
     }
 
     const key = normalizeKey(syllable);
     const moduleId = syllableAudioModules[key];
     if (moduleId != null) {
-      await playModule(moduleId, key);
-      return;
+      return playModule(moduleId, key);
     }
 
-    await speakWithFallback(speakTextForSyllable(syllable), options);
+    return speakWithFallback(speakTextForSyllable(syllable), options);
   },
 
-  async speakWord(word: string, options?: SpeakOptions): Promise<void> {
+  /** @returns false if disabled, interrupted, or play failed (caller may retry). */
+  async speakWord(word: string, options?: SpeakOptions): Promise<boolean> {
     if (options?.enabled === false) {
-      return;
+      return false;
     }
 
     const key = normalizeKey(word);
     const moduleId = wordAudioModules[key];
     if (moduleId != null) {
-      await playModule(moduleId, key);
-      return;
+      return playModule(moduleId, key);
     }
 
-    await speakWithFallback(speakTextForWord(word), options);
+    return speakWithFallback(speakTextForWord(word), options);
   },
 
+  /** @returns false if disabled, interrupted, or play failed. */
   async speakIntro(
     audioKey: string,
     fallbackText: string,
     options?: SpeakOptions,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (options?.enabled === false) {
-      return;
+      return false;
     }
 
     const key = normalizeKey(audioKey);
@@ -489,16 +496,16 @@ export const audioService = {
     if (moduleId != null) {
       // Back/skip interrupts the intro mp3 → playModule returns false.
       // Must NOT fall through to device TTS (English accent re-reading instructions).
-      await playModule(moduleId, key, options?.waitUntilDone === true);
-      return;
+      return playModule(moduleId, key, options?.waitUntilDone === true);
     }
 
-    await speakWithFallback(fallbackText, {
+    return speakWithFallback(fallbackText, {
       ...options,
       rate: options?.rate ?? 0.95,
     });
   },
 
+  /** @returns false if disabled, interrupted, or play failed (caller may retry). */
   async speakSentence(
     params: {
       audioKey: string;
@@ -507,9 +514,9 @@ export const audioService = {
       mode: 'full' | 'blank';
     },
     options?: SpeakOptions,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (options?.enabled === false) {
-      return;
+      return false;
     }
 
     const key = normalizeKey(params.audioKey);
@@ -519,11 +526,10 @@ export const audioService = {
         : sentenceFullAudioModules[key];
 
     if (moduleId != null) {
-      await playModule(moduleId, `${key}-${params.mode}`);
-      return;
+      return playModule(moduleId, `${key}-${params.mode}`);
     }
 
-    await speakWithFallback(
+    return speakWithFallback(
       params.mode === 'blank' ? params.blankSpeakText : params.fullText,
       options,
     );

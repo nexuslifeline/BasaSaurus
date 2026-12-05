@@ -20,6 +20,7 @@ import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
+import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 export function SentencesGame() {
   const { speakSentence } = useAudio();
@@ -73,13 +74,10 @@ export function SentencesGame() {
       blankSpeakText: currentQuestion.blankSpeakText,
       mode: 'blank' as const,
     };
-    const timer = setTimeout(() => {
-      if (lastAutoPlayedId.current === questionId) {
-        return;
-      }
+    const timer = scheduleQuestionAutoPlay(async () => {
       lastAutoPlayedId.current = questionId;
-      void speakSentenceRef.current(payload);
-    }, 500);
+      return speakSentenceRef.current(payload);
+    });
 
     return () => clearTimeout(timer);
   }, [currentQuestion, locked, showFeedback]);

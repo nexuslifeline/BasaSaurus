@@ -19,6 +19,7 @@ import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 import type { WordLevelId, WordQuestion } from '@/types/learning';
+import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 interface GuessWordRoundProps {
   levelId: WordLevelId;
@@ -29,7 +30,7 @@ const GUESS_WORD_PROMPT = 'Anong pangalan nito?';
 
 export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const router = useRouter();
-  const { speak, stop } = useAudio();
+  const { speak } = useAudio();
   const { recordGuessWordLevelCompletion } = useProgress();
   const { illustrationSize } = useContentLayout();
   const savedRef = useRef(false);
@@ -55,14 +56,9 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const { showFeedback, feedbackKind, feedbackMessage, runFeedback } =
     useRoundFeedback();
 
-  useEffect(() => {
-    return () => {
-      void stop();
-    };
-  }, [stop]);
-
   // Auto-play the question prompt each round; never speak the answer word.
   // speak() resolves to assets/audio/prompts/anong-pangalan-nito.mp3.
+  // Unmount stop is owned by useRoundFeedback (avoid a second stop racing auto-play).
   useEffect(() => {
     if (!currentQuestion || showFeedback || locked) {
       return;
@@ -72,13 +68,10 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
     }
 
     const questionId = currentQuestion.id;
-    const timer = setTimeout(() => {
-      if (lastAutoPlayedId.current === questionId) {
-        return;
-      }
+    const timer = scheduleQuestionAutoPlay(async () => {
       lastAutoPlayedId.current = questionId;
-      void speakRef.current(GUESS_WORD_PROMPT);
-    }, 500);
+      return speakRef.current(GUESS_WORD_PROMPT);
+    });
 
     return () => clearTimeout(timer);
   }, [currentQuestion, locked, showFeedback]);

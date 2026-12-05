@@ -8,14 +8,14 @@ export function useAudio() {
 
   const speak = useCallback(
     async (text: string) => {
-      await audioService.speakText(text, { enabled: progress.soundEnabled });
+      return audioService.speakText(text, { enabled: progress.soundEnabled });
     },
     [progress.soundEnabled],
   );
 
   const speakSyllable = useCallback(
     async (syllable: string) => {
-      await audioService.speakSyllable(syllable, {
+      return audioService.speakSyllable(syllable, {
         enabled: progress.soundEnabled,
       });
     },
@@ -24,7 +24,7 @@ export function useAudio() {
 
   const speakWord = useCallback(
     async (word: string) => {
-      await audioService.speakWord(word, { enabled: progress.soundEnabled });
+      return audioService.speakWord(word, { enabled: progress.soundEnabled });
     },
     [progress.soundEnabled],
   );
@@ -36,7 +36,7 @@ export function useAudio() {
       blankSpeakText: string;
       mode: 'full' | 'blank';
     }) => {
-      await audioService.speakSentence(params, {
+      return audioService.speakSentence(params, {
         enabled: progress.soundEnabled,
       });
     },
@@ -49,7 +49,7 @@ export function useAudio() {
       fallbackText: string,
       options?: { waitUntilDone?: boolean },
     ) => {
-      await audioService.speakIntro(audioKey, fallbackText, {
+      return audioService.speakIntro(audioKey, fallbackText, {
         enabled: progress.soundEnabled,
         waitUntilDone: options?.waitUntilDone,
       });

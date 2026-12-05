@@ -13,6 +13,11 @@ export const FEEDBACK_TIMING = {
   speakWordDelayMs: 450,
 } as const;
 
+/** Delay after a question appears before auto-playing its audio. */
+export const AUTO_PLAY_DELAY_MS = 500;
+/** One retry if the first auto-play was cancelled by a handoff race. */
+export const AUTO_PLAY_RETRY_MS = 150;
+
 /** Parent setting: how many questions each gameplay round uses. */
 export const QUESTIONS_PER_ROUND_OPTIONS = [5, 10, 15, 20, 25] as const;
 export type QuestionsPerRound = (typeof QUESTIONS_PER_ROUND_OPTIONS)[number];

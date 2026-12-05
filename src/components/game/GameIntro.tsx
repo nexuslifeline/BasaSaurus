@@ -39,54 +39,54 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
 
   const playGenRef = useRef(0);
   const finishedRef = useRef(false);
+  const speakIntroRef = useRef(speakIntro);
+  const stopRef = useRef(stop);
+  const soundEnabledRef = useRef(soundEnabled);
+  const onStartRef = useRef(onStart);
+  speakIntroRef.current = speakIntro;
+  stopRef.current = stop;
+  soundEnabledRef.current = soundEnabled;
+  onStartRef.current = onStart;
 
   /** @param stopAudio — true for skip/back (cut VO); false after natural VO end. */
-  const finishIntro = useCallback(
-    (stopAudio: boolean) => {
-      if (finishedRef.current) {
-        return;
-      }
-      finishedRef.current = true;
-      playGenRef.current += 1;
-      // Avoid stop() after natural VO end — it was chopping the last phoneme
-      // as the first question appeared. Gameplay auto-play replaces audio.
-      if (stopAudio) {
-        void stop();
-      }
-      onStart();
-    },
-    [onStart, stop],
-  );
+  const finishIntro = useCallback((stopAudio: boolean) => {
+    if (finishedRef.current) {
+      return;
+    }
+    finishedRef.current = true;
+    playGenRef.current += 1;
+    // Avoid stop() after natural VO end — it was chopping the last phoneme
+    // as the first question appeared. Gameplay auto-play replaces audio.
+    if (stopAudio) {
+      void stopRef.current();
+    }
+    onStartRef.current();
+  }, []);
 
-  const playIntro = useCallback(
-    async (autoAdvance: boolean) => {
-      const gen = ++playGenRef.current;
-      await speakIntro(intro.audioKey, intro.speakText, {
-        waitUntilDone: true,
-      });
+  const playIntro = useCallback(async (autoAdvance: boolean) => {
+    const gen = ++playGenRef.current;
+    await speakIntroRef.current(intro.audioKey, intro.speakText, {
+      waitUntilDone: true,
+    });
 
-      if (!autoAdvance || finishedRef.current || gen !== playGenRef.current) {
-        return;
-      }
+    if (!autoAdvance || finishedRef.current || gen !== playGenRef.current) {
+      return;
+    }
 
-      const pauseMs = soundEnabled ? AUTO_ADVANCE_PAUSE_MS : MUTED_READ_PAUSE_MS;
-      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    const pauseMs = soundEnabledRef.current
+      ? AUTO_ADVANCE_PAUSE_MS
+      : MUTED_READ_PAUSE_MS;
+    await new Promise((resolve) => setTimeout(resolve, pauseMs));
 
-      if (finishedRef.current || gen !== playGenRef.current) {
-        return;
-      }
+    if (finishedRef.current || gen !== playGenRef.current) {
+      return;
+    }
 
-      finishIntro(false);
-    },
-    [
-      finishIntro,
-      intro.audioKey,
-      intro.speakText,
-      soundEnabled,
-      speakIntro,
-    ],
-  );
+    finishIntro(false);
+  }, [finishIntro, intro.audioKey, intro.speakText]);
 
+  // Mount once — do not re-run when speakIntro/soundEnabled identities churn
+  // (that was calling stop() mid-VO and killing the first in-game auto-play).
   useEffect(() => {
     void playIntro(true);
     return () => {
@@ -94,15 +94,16 @@ export function GameIntro({ title, intro, onStart }: GameIntroProps) {
       // Only stop when leaving without a finished handoff (e.g. navigate away).
       // After finishIntro(false), skipping stop here prevents a double-cut.
       if (!finishedRef.current) {
-        void stop();
+        void stopRef.current();
       }
     };
-  }, [playIntro, stop]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-once
+  }, []);
 
   const handleBack = () => {
     finishedRef.current = true;
     playGenRef.current += 1;
-    void stop();
+    void stopRef.current();
     safeGoBack(router, '/map');
   };
 

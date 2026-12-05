@@ -19,6 +19,7 @@ import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
+import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 export function FindPictureGame() {
   const { speakWord } = useAudio();
@@ -65,13 +66,10 @@ export function FindPictureGame() {
 
     const questionId = currentQuestion.id;
     const word = currentQuestion.word;
-    const timer = setTimeout(() => {
-      if (lastAutoPlayedId.current === questionId) {
-        return;
-      }
+    const timer = scheduleQuestionAutoPlay(async () => {
       lastAutoPlayedId.current = questionId;
-      void speakWordRef.current(word);
-    }, 500);
+      return speakWordRef.current(word);
+    });
 
     return () => clearTimeout(timer);
   }, [currentQuestion, locked, showFeedback]);

@@ -19,6 +19,7 @@ import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
+import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 import { calculateStars } from '@/utils/scoring';
 
 /**
@@ -85,13 +86,10 @@ export function BuildWordGame() {
 
     const questionId = current.id;
     const word = current.word;
-    const timer = setTimeout(() => {
-      if (lastAutoPlayedId.current === questionId) {
-        return;
-      }
+    const timer = scheduleQuestionAutoPlay(async () => {
       lastAutoPlayedId.current = questionId;
-      void speakWordRef.current(word);
-    }, 500);
+      return speakWordRef.current(word);
+    });
 
     return () => clearTimeout(timer);
   }, [current, locked, showFeedback]);

@@ -19,6 +19,7 @@ import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
+import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 /**
  * Audio → written syllable matching.
@@ -71,13 +72,10 @@ export function SyllablesGame() {
     const syllable = currentQuestion.syllable;
     // Mark only when the timer fires so effect re-runs can reschedule cleanly
     // instead of skipping forever or double-speaking and cutting the first pantig.
-    const timer = setTimeout(() => {
-      if (lastAutoPlayedId.current === questionId) {
-        return;
-      }
+    const timer = scheduleQuestionAutoPlay(async () => {
       lastAutoPlayedId.current = questionId;
-      void speakSyllableRef.current(syllable);
-    }, 500);
+      return speakSyllableRef.current(syllable);
+    });
 
     return () => clearTimeout(timer);
   }, [currentQuestion, locked, showFeedback]);
