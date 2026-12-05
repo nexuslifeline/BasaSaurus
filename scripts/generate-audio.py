@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -15,16 +17,31 @@ except ImportError:
     print("Install edge-tts first: python3 -m pip install --user edge-tts", file=sys.stderr)
     sys.exit(1)
 
+try:
+    import imageio_ffmpeg
+except ImportError:
+    print(
+        "Install blank-pause deps: python3 -m pip install --user imageio-ffmpeg",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+
 ROOT = Path(__file__).resolve().parents[1]
 WORDS_DIR = ROOT / "src" / "data" / "words"
+SENTENCES_FILE = ROOT / "src" / "data" / "sentences.ts"
 AUDIO_WORDS = ROOT / "assets" / "audio" / "words"
 AUDIO_SYLLABLES = ROOT / "assets" / "audio" / "syllables"
 AUDIO_FEEDBACK = ROOT / "assets" / "audio" / "feedback"
 AUDIO_PROMPTS = ROOT / "assets" / "audio" / "prompts"
+AUDIO_SENTENCES = ROOT / "assets" / "audio" / "sentences"
 MANIFEST = ROOT / "src" / "audio" / "audioManifest.ts"
 
 VOICE = "fil-PH-BlessicaNeural"
 RATE = "-10%"
+# Clear gap at the missing word so 4–6 year olds hear the blank.
+BLANK_PAUSE_MS = 600
 
 # Full early-reading abakada CV chart + vowels.
 VOWELS = ["A", "E", "I", "O", "U"]
@@ -79,6 +96,37 @@ def parse_words() -> list[str]:
     return sorted(set(words), key=str.lower)
 
 
+def parse_sentences() -> list[dict[str, str]]:
+    """Parse sentence bank entries from sentences.ts."""
+    if not SENTENCES_FILE.exists():
+        return []
+
+    text = SENTENCES_FILE.read_text(encoding="utf-8")
+    pattern = re.compile(
+        r"prefix:\s*'([^']*)',\s*"
+        r"suffix:\s*'([^']*)',\s*"
+        r"correctAnswer:\s*'([^']+)',\s*"
+        r"imageKey:\s*'([^']+)'",
+        re.S,
+    )
+    sentences: list[dict[str, str]] = []
+    for prefix, suffix, answer, image_key in pattern.findall(text):
+        full = f"{prefix}{answer.lower()}{suffix}"
+        blank_prefix = prefix.rstrip()
+        # Keep spoken suffix only when it has real words (skip lone ".").
+        blank_suffix = suffix.strip()
+        suffix_speak = blank_suffix if re.search(r"[A-Za-zÀ-ÿ]", blank_suffix) else ""
+        sentences.append(
+            {
+                "key": image_key.strip().lower(),
+                "full": full,
+                "blank_prefix": blank_prefix,
+                "blank_suffix": suffix_speak,
+            }
+        )
+    return sentences
+
+
 def parse_syllables_from_words() -> set[str]:
     syllables: set[str] = set()
     for path in WORDS_DIR.glob("level*.ts"):
@@ -109,11 +157,104 @@ async def synthesize(text: str, out_path: Path, *, force: bool) -> bool:
     return True
 
 
+def _run_ffmpeg(args: list[str]) -> None:
+    result = subprocess.run(
+        [FFMPEG, "-y", *args],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "ffmpeg failed")
+
+
+async def synthesize_blank_with_pause(
+    prefix_text: str,
+    suffix_text: str,
+    out_path: Path,
+    *,
+    force: bool,
+    pause_ms: int = BLANK_PAUSE_MS,
+) -> bool:
+    """Build blank audio as: prefix TTS + real silence + optional suffix TTS."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if out_path.exists() and out_path.stat().st_size > 0 and not force:
+        return False
+
+    if not prefix_text.strip():
+        raise ValueError("blank prefix text is required")
+
+    pause_sec = max(pause_ms, 1) / 1000.0
+
+    with tempfile.TemporaryDirectory(prefix="basa-blank-") as tmp:
+        tmp_dir = Path(tmp)
+        prefix_mp3 = tmp_dir / "prefix.mp3"
+        await synthesize(prefix_text, prefix_mp3, force=True)
+
+        if suffix_text.strip():
+            suffix_mp3 = tmp_dir / "suffix.mp3"
+            await synthesize(suffix_text, suffix_mp3, force=True)
+            # prefix + silence + suffix
+            _run_ffmpeg(
+                [
+                    "-i",
+                    str(prefix_mp3),
+                    "-f",
+                    "lavfi",
+                    "-t",
+                    f"{pause_sec:.3f}",
+                    "-i",
+                    "anullsrc=channel_layout=mono:sample_rate=24000",
+                    "-i",
+                    str(suffix_mp3),
+                    "-filter_complex",
+                    "[0:a]aresample=24000[a0];"
+                    "[1:a]aresample=24000[a1];"
+                    "[2:a]aresample=24000[a2];"
+                    "[a0][a1][a2]concat=n=3:v=0:a=1[a]",
+                    "-map",
+                    "[a]",
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "48k",
+                    str(out_path),
+                ]
+            )
+        else:
+            # prefix + trailing silence (blank at end of sentence)
+            _run_ffmpeg(
+                [
+                    "-i",
+                    str(prefix_mp3),
+                    "-f",
+                    "lavfi",
+                    "-t",
+                    f"{pause_sec:.3f}",
+                    "-i",
+                    "anullsrc=channel_layout=mono:sample_rate=24000",
+                    "-filter_complex",
+                    "[0:a]aresample=24000[a0];"
+                    "[1:a]aresample=24000[a1];"
+                    "[a0][a1]concat=n=2:v=0:a=1[a]",
+                    "-map",
+                    "[a]",
+                    "-c:a",
+                    "libmp3lame",
+                    "-b:a",
+                    "48k",
+                    str(out_path),
+                ]
+            )
+    return True
+
+
 def write_manifest(
     word_slugs: list[str],
     syllable_slugs: list[str],
     feedback_slugs: list[str],
     prompt_slugs: list[str],
+    sentence_full_slugs: list[str],
+    sentence_blank_slugs: list[str],
 ) -> None:
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -141,6 +282,20 @@ def write_manifest(
         lines.append(f"  '{slug}': require('../../assets/audio/prompts/{slug}.mp3'),")
     lines.append("};")
     lines.append("")
+    lines.append("export const sentenceFullAudioModules: Record<string, number> = {")
+    for slug in sentence_full_slugs:
+        lines.append(
+            f"  '{slug}': require('../../assets/audio/sentences/{slug}.mp3'),"
+        )
+    lines.append("};")
+    lines.append("")
+    lines.append("export const sentenceBlankAudioModules: Record<string, number> = {")
+    for slug in sentence_blank_slugs:
+        lines.append(
+            f"  '{slug}': require('../../assets/audio/sentences/{slug}-blank.mp3'),"
+        )
+    lines.append("};")
+    lines.append("")
     MANIFEST.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -157,56 +312,102 @@ async def main() -> None:
         action="store_true",
         help="Only generate/update prompt clips + manifest",
     )
+    parser.add_argument(
+        "--sentences-only",
+        action="store_true",
+        help="Only generate/update sentence clips + manifest",
+    )
     args = parser.parse_args()
 
     words = parse_words()
     syllables = all_syllables()
+    sentences = parse_sentences()
 
     print(f"Voice: {VOICE} @ {RATE}")
     print(
         f"Words: {len(words)} | Syllables: {len(syllables)} | "
-        f"Feedback: {len(FEEDBACK)} | Prompts: {len(PROMPTS)}"
+        f"Feedback: {len(FEEDBACK)} | Prompts: {len(PROMPTS)} | "
+        f"Sentences: {len(sentences)}"
     )
 
     word_slugs = [slugify(word) for word in words]
     syllable_slugs = [slugify(syllable) for syllable in syllables]
     feedback_slugs = list(FEEDBACK.keys())
     prompt_slugs = list(PROMPTS.keys())
+    sentence_slugs = [item["key"] for item in sentences]
 
     only_syllables = args.syllables_only
     only_prompts = args.prompts_only
+    only_sentences = args.sentences_only
 
-    if not only_syllables and not only_prompts:
+    if not only_syllables and not only_prompts and not only_sentences:
         for word in words:
             slug = slugify(word)
             out = AUDIO_WORDS / f"{slug}.mp3"
             created = await synthesize(speak_text_for_word(word), out, force=args.force)
             print(f"  word  {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_prompts:
+    if not only_prompts and not only_sentences:
         for syllable in syllables:
             slug = slugify(syllable)
             out = AUDIO_SYLLABLES / f"{slug}.mp3"
             created = await synthesize(syllable.lower(), out, force=args.force)
             print(f"  syl   {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables and not only_prompts:
+    if not only_syllables and not only_prompts and not only_sentences:
         for slug, text in FEEDBACK.items():
             out = AUDIO_FEEDBACK / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  fb    {slug}{' (new)' if created else ' (skip)'}")
 
-    if not only_syllables:
+    if not only_syllables and not only_sentences:
         for slug, text in PROMPTS.items():
             out = AUDIO_PROMPTS / f"{slug}.mp3"
             created = await synthesize(text, out, force=args.force)
             print(f"  prompt {slug}{' (new)' if created else ' (skip)'}")
 
+    if not only_syllables and not only_prompts:
+        for item in sentences:
+            key = item["key"]
+            full_out = AUDIO_SENTENCES / f"{key}.mp3"
+            blank_out = AUDIO_SENTENCES / f"{key}-blank.mp3"
+            created_full = await synthesize(item["full"], full_out, force=args.force)
+            print(f"  sent  {key}{' (new)' if created_full else ' (skip)'}")
+            created_blank = await synthesize_blank_with_pause(
+                item["blank_prefix"],
+                item["blank_suffix"],
+                blank_out,
+                force=args.force,
+            )
+            print(f"  blank {key}{' (new)' if created_blank else ' (skip)'}")
+
     existing_words = sorted({p.stem for p in AUDIO_WORDS.glob("*.mp3")} | set(word_slugs))
     existing_syllables = sorted({p.stem for p in AUDIO_SYLLABLES.glob("*.mp3")} | set(syllable_slugs))
     existing_feedback = sorted({p.stem for p in AUDIO_FEEDBACK.glob("*.mp3")} | set(feedback_slugs))
     existing_prompts = sorted({p.stem for p in AUDIO_PROMPTS.glob("*.mp3")} | set(prompt_slugs))
-    write_manifest(existing_words, existing_syllables, existing_feedback, existing_prompts)
+    existing_sentence_full = sorted(
+        {
+            p.stem
+            for p in AUDIO_SENTENCES.glob("*.mp3")
+            if not p.stem.endswith("-blank")
+        }
+        | set(sentence_slugs)
+    )
+    existing_sentence_blank = sorted(
+        {
+            p.stem[: -len("-blank")]
+            for p in AUDIO_SENTENCES.glob("*-blank.mp3")
+        }
+        | set(sentence_slugs)
+    )
+    write_manifest(
+        existing_words,
+        existing_syllables,
+        existing_feedback,
+        existing_prompts,
+        existing_sentence_full,
+        existing_sentence_blank,
+    )
     print(f"Wrote manifest: {MANIFEST.relative_to(ROOT)}")
     print("Done.")
 

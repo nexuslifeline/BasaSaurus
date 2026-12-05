@@ -13,7 +13,6 @@ import { BuildWordGame } from '@/features/build-word/BuildWordGame';
 import { FindPictureGame } from '@/features/find-picture/FindPictureGame';
 import { GuessWordGame } from '@/features/guess-word/GuessWordGame';
 import { SentencesGame } from '@/features/sentences/SentencesGame';
-import { StoriesGame } from '@/features/stories/StoriesGame';
 import { SyllablesGame } from '@/features/syllables/SyllablesGame';
 
 export default function GameActivityScreen() {
@@ -35,9 +34,6 @@ export default function GameActivityScreen() {
   }
   if (activityId === 'sentences') {
     return <SentencesGame />;
-  }
-  if (activityId === 'stories') {
-    return <StoriesGame />;
   }
 
   return (

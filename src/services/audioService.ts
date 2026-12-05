@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import {
   feedbackAudioModules,
   promptAudioModules,
+  sentenceBlankAudioModules,
+  sentenceFullAudioModules,
   syllableAudioModules,
   wordAudioModules,
 } from '@/audio/audioManifest';
@@ -251,6 +253,41 @@ export const audioService = {
     }
 
     await speakWithFallback(word, options);
+  },
+
+  async speakSentence(
+    params: {
+      audioKey: string;
+      fullText: string;
+      blankSpeakText: string;
+      mode: 'full' | 'blank';
+    },
+    options?: SpeakOptions,
+  ): Promise<void> {
+    if (options?.enabled === false) {
+      return;
+    }
+
+    const key = normalizeKey(params.audioKey);
+    const moduleId =
+      params.mode === 'blank'
+        ? sentenceBlankAudioModules[key]
+        : sentenceFullAudioModules[key];
+
+    if (moduleId != null) {
+      const played = await playModule(
+        moduleId,
+        `${key}-${params.mode}`,
+      );
+      if (played) {
+        return;
+      }
+    }
+
+    await speakWithFallback(
+      params.mode === 'blank' ? params.blankSpeakText : params.fullText,
+      options,
+    );
   },
 
   async hasFilipinoVoice(): Promise<boolean> {

@@ -41,20 +41,11 @@ export const activities: ActivityDefinition[] = [
   {
     id: 'sentences',
     title: 'Basahin ang Pangungusap',
-    description: 'Basahin ang maiikling pangungusap',
+    description: 'Punan ang patlang sa pangungusap',
     accentColor: '#9B7EBD',
     iconKey: 'sentences',
     status: 'unlocked',
     order: 5,
-  },
-  {
-    id: 'stories',
-    title: 'Maikling Kuwento',
-    description: 'Basahin ang kuwento ni Bibo',
-    accentColor: '#E07A5F',
-    iconKey: 'stories',
-    status: 'unlocked',
-    order: 6,
   },
 ];
 

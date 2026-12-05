@@ -3,8 +3,7 @@ export type ActivityId =
   | 'build-word'
   | 'guess-word'
   | 'find-picture'
-  | 'sentences'
-  | 'stories';
+  | 'sentences';
 
 export type ActivityStatus = 'unlocked' | 'locked' | 'coming-soon';
 
@@ -83,21 +82,4 @@ export interface SentenceItem {
   imageKey: string;
   audioKey?: string;
   difficulty: number;
-}
-
-export interface StoryPage {
-  text: string;
-  imageKey: string;
-  audioKey?: string;
-}
-
-export interface StoryItem {
-  id: string;
-  title: string;
-  pages: StoryPage[];
-  question: {
-    prompt: string;
-    choices: string[];
-    correctAnswer: string;
-  };
 }

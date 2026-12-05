@@ -19,7 +19,6 @@ const ICON_GLYPH: Record<string, string> = {
   'guess-word': '??',
   'find-picture': '◉',
   sentences: '—',
-  stories: '♪',
 };
 
 export function ActivityCard({ activity, progress, onPress }: ActivityCardProps) {

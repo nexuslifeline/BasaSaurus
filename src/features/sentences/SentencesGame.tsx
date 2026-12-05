@@ -21,7 +21,7 @@ import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 
 export function SentencesGame() {
-  const { speak, speakWord } = useAudio();
+  const { speakSentence } = useAudio();
   const { progress } = useProgress();
   const [questions] = useState(() =>
     createSentenceQuestions(progress.questionsPerRound),
@@ -50,12 +50,15 @@ export function SentencesGame() {
     totalQuestions,
   });
 
+  const revealed = isCorrect === true;
+
   const handleAnswer = (choice: string) => {
     const result = answer(choice);
     if (!result.accepted) {
       return;
     }
 
+    // Correct: praise only — no auto sentence/word readback.
     runFeedback({
       correct: result.correct,
       isLastQuestion: index >= totalQuestions - 1,
@@ -66,6 +69,8 @@ export function SentencesGame() {
   if (!currentQuestion) {
     return null;
   }
+
+  const filledWord = currentQuestion.correctAnswer.toLowerCase();
 
   return (
     <Screen>
@@ -90,11 +95,26 @@ export function SentencesGame() {
 
         <QuestionCard prompt="Basahin, tapos piliin">
           <WordIllustration imageKey={currentQuestion.imageKey} size={100} />
-          <Text style={styles.sentence}>{currentQuestion.text}</Text>
+
+          <Text style={styles.sentence}>
+            {currentQuestion.prefix}
+            {revealed ? (
+              <Text style={styles.filledWord}>{filledWord}</Text>
+            ) : (
+              <Text style={styles.blank}>____</Text>
+            )}
+            {currentQuestion.suffix}
+          </Text>
+
           <View style={styles.audioRow}>
             <AudioButton
               onPress={() => {
-                void speak(currentQuestion.text);
+                void speakSentence({
+                  audioKey: currentQuestion.audioKey,
+                  fullText: currentQuestion.fullText,
+                  blankSpeakText: currentQuestion.blankSpeakText,
+                  mode: revealed ? 'full' : 'blank',
+                });
               }}
             />
           </View>
@@ -142,7 +162,18 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.lg,
     color: colors.text,
     textAlign: 'center',
-    lineHeight: 30,
+    lineHeight: 34,
+  },
+  blank: {
+    fontFamily: fonts.heading,
+    fontSize: fontSizes.lg,
+    color: colors.secondary,
+    letterSpacing: 2,
+  },
+  filledWord: {
+    fontFamily: fonts.heading,
+    fontSize: fontSizes.lg,
+    color: colors.primary,
   },
   audioRow: {
     marginTop: spacing.sm,

@@ -4,7 +4,16 @@ import { pickRandomFill, shuffle } from '@/utils/shuffle';
 
 export interface SentenceQuestion {
   id: string;
-  text: string;
+  /** Text before the blank, e.g. "Mainit ang ". */
+  prefix: string;
+  /** Text after the blank, e.g. ".". */
+  suffix: string;
+  /** Full sentence with the answer filled in (lowercase target word). */
+  fullText: string;
+  /** Spoken sentence with a pause at the blank (TTS fallback). */
+  blankSpeakText: string;
+  /** Audio asset key (matches generated sentence mp3 stem). */
+  audioKey: string;
   imageKey: string;
   choices: string[];
   correctAnswer: string;
@@ -12,72 +21,198 @@ export interface SentenceQuestion {
 }
 
 const sentenceBank: Array<{
-  text: string;
-  imageKey: string;
+  prefix: string;
+  suffix: string;
   correctAnswer: string;
+  imageKey: string;
   choices: string[];
 }> = [
   {
-    text: 'Ang pusa ay maliit.',
-    imageKey: 'pusa',
+    prefix: 'Ang ',
+    suffix: ' ay maliit.',
     correctAnswer: 'PUSA',
+    imageKey: 'pusa',
     choices: ['PUSA', 'BAKA', 'DAGA'],
   },
   {
-    text: 'Ang baka ay malaki.',
-    imageKey: 'baka',
+    prefix: 'Ang ',
+    suffix: ' ay malaki.',
     correctAnswer: 'BAKA',
-    choices: ['BAKA', 'PUSA', 'KAPE'],
+    imageKey: 'baka',
+    choices: ['BAKA', 'PUSA', 'ASO'],
   },
   {
-    text: 'Si Ana ay bata.',
-    imageKey: 'bata',
+    prefix: 'Ang ',
+    suffix: ' ay mataba.',
     correctAnswer: 'BATA',
+    imageKey: 'bata',
     choices: ['BATA', 'KAMA', 'MESA'],
   },
   {
-    text: 'Ako ay may bola.',
-    imageKey: 'bola',
+    prefix: 'Ako ay may ',
+    suffix: '.',
     correctAnswer: 'BOLA',
+    imageKey: 'bola',
     choices: ['BOLA', 'BUKO', 'PUNO'],
   },
   {
-    text: 'Mainit ang kape.',
-    imageKey: 'kape',
+    prefix: 'Mainit ang ',
+    suffix: '.',
     correctAnswer: 'KAPE',
-    choices: ['KAPE', 'PUSA', 'MESA'],
+    imageKey: 'kape',
+    choices: ['KAPE', 'TASA', 'GATA'],
   },
   {
-    text: 'Ang buko ay sariwa.',
-    imageKey: 'buko',
+    prefix: 'Ang ',
+    suffix: ' ay sariwa.',
     correctAnswer: 'BUKO',
-    choices: ['BUKO', 'ROSA', 'TASA'],
+    imageKey: 'buko',
+    choices: ['BUKO', 'TASA', 'PASO'],
   },
   {
-    text: 'Mataas ang puno.',
-    imageKey: 'puno',
+    prefix: 'Mataas ang ',
+    suffix: '.',
     correctAnswer: 'PUNO',
+    imageKey: 'puno',
     choices: ['PUNO', 'MESA', 'KAMA'],
   },
   {
-    text: 'May bibe sa sapa.',
-    imageKey: 'bibe',
+    prefix: 'May ',
+    suffix: ' sa sapa.',
     correctAnswer: 'BIBE',
+    imageKey: 'bibe',
     choices: ['BIBE', 'BOLA', 'DAGA'],
   },
   {
-    text: 'Uminom sa baso.',
-    imageKey: 'baso',
+    prefix: 'Uminom sa ',
+    suffix: '.',
     correctAnswer: 'BASO',
-    choices: ['BASO', 'TASA', 'MESA'],
+    imageKey: 'baso',
+    choices: ['BASO', 'KAMA', 'BOLA'],
   },
   {
-    text: 'Pula ang puso.',
-    imageKey: 'puso',
+    prefix: 'Pula ang ',
+    suffix: '.',
     correctAnswer: 'PUSO',
+    imageKey: 'puso',
     choices: ['PUSO', 'LOBO', 'DAMO'],
   },
+  {
+    prefix: 'Tulog sa ',
+    suffix: '.',
+    correctAnswer: 'KAMA',
+    imageKey: 'kama',
+    choices: ['KAMA', 'MESA', 'PASO'],
+  },
+  {
+    prefix: 'Kumain sa ',
+    suffix: '.',
+    correctAnswer: 'MESA',
+    imageKey: 'mesa',
+    choices: ['MESA', 'KAMA', 'BASO'],
+  },
+  {
+    prefix: 'Ang ',
+    suffix: ' ay mabilis.',
+    correctAnswer: 'ASO',
+    imageKey: 'aso',
+    choices: ['ASO', 'PUSA', 'BIBE'],
+  },
+  {
+    prefix: 'Lumakad sa ',
+    suffix: '.',
+    correctAnswer: 'DAMO',
+    imageKey: 'damo',
+    choices: ['DAMO', 'LUPA', 'SAPA'],
+  },
+  {
+    prefix: 'May bulaklak sa ',
+    suffix: '.',
+    correctAnswer: 'PASO',
+    imageKey: 'paso',
+    choices: ['PASO', 'BASO', 'TASA'],
+  },
+  {
+    prefix: 'Buksan ang ',
+    suffix: '.',
+    correctAnswer: 'SUSI',
+    imageKey: 'susi',
+    choices: ['SUSI', 'PERA', 'TUBO'],
+  },
+  {
+    prefix: 'Uminom sa ',
+    suffix: '.',
+    correctAnswer: 'TASA',
+    imageKey: 'tasa',
+    choices: ['TASA', 'KAMA', 'MESA'],
+  },
+  {
+    prefix: 'May ',
+    suffix: ' sa palayan.',
+    correctAnswer: 'DAGA',
+    imageKey: 'daga',
+    choices: ['DAGA', 'BIBE', 'ASO'],
+  },
+  {
+    prefix: 'Lumilipad ang ',
+    suffix: '.',
+    correctAnswer: 'LOBO',
+    imageKey: 'lobo',
+    choices: ['LOBO', 'PUSO', 'BOLA'],
+  },
+  {
+    prefix: 'Matamis ang ',
+    suffix: '.',
+    correctAnswer: 'TUBO',
+    imageKey: 'tubo',
+    choices: ['TUBO', 'BUKO', 'GATA'],
+  },
+  {
+    prefix: 'May ',
+    suffix: ' sa bulsa.',
+    correctAnswer: 'PERA',
+    imageKey: 'pera',
+    choices: ['PERA', 'SUSI', 'BOLA'],
+  },
+  {
+    prefix: 'Malambot ang ',
+    suffix: '.',
+    correctAnswer: 'LUPA',
+    imageKey: 'lupa',
+    choices: ['LUPA', 'DAMO', 'SAPA'],
+  },
+  {
+    prefix: 'Malinaw ang ',
+    suffix: '.',
+    correctAnswer: 'SAPA',
+    imageKey: 'sapa',
+    choices: ['SAPA', 'LUPA', 'GATA'],
+  },
+  {
+    prefix: 'Masarap ang ',
+    suffix: '.',
+    correctAnswer: 'GATA',
+    imageKey: 'gata',
+    choices: ['GATA', 'KAPE', 'TASA'],
+  },
+  {
+    prefix: 'Malaki ang ',
+    suffix: '.',
+    correctAnswer: 'MATA',
+    imageKey: 'mata',
+    choices: ['MATA', 'PUSA', 'ASO'],
+  },
 ];
+
+function fullTextFor(item: (typeof sentenceBank)[number]): string {
+  return `${item.prefix}${item.correctAnswer.toLowerCase()}${item.suffix}`;
+}
+
+function blankSpeakTextFor(item: (typeof sentenceBank)[number]): string {
+  const prefix = item.prefix.trimEnd();
+  const suffix = item.suffix.trim();
+  return suffix ? `${prefix} … ${suffix}` : `${prefix} …`;
+}
 
 export function createSentenceQuestions(
   count = DEFAULT_QUESTIONS_PER_ROUND,
@@ -86,7 +221,11 @@ export function createSentenceQuestions(
 
   return selected.map((item, index) => ({
     id: `sentence-${index + 1}`,
-    text: item.text,
+    prefix: item.prefix,
+    suffix: item.suffix,
+    fullText: fullTextFor(item),
+    blankSpeakText: blankSpeakTextFor(item),
+    audioKey: item.imageKey,
     imageKey: item.imageKey,
     choices: shuffle(item.choices),
     correctAnswer: item.correctAnswer,
