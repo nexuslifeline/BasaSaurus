@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +14,7 @@ import {
   Nunito_700Bold,
 } from '@expo-google-fonts/nunito';
 
+import { loadCriticalAssets } from '@/bootstrap/criticalAssets';
 import { colors } from '@/constants/colors';
 import { ProgressProvider } from '@/providers/ProgressProvider';
 
@@ -31,19 +32,35 @@ export default function RootLayout() {
     Nunito_600SemiBold,
     Nunito_700Bold,
   });
+  const [assetsReady, setAssetsReady] = useState(false);
 
   useEffect(() => {
-    if (fontsLoaded) {
-      SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [fontsLoaded]);
+    let cancelled = false;
 
-  if (!fontsLoaded) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
+    void loadCriticalAssets().then(() => {
+      if (!cancelled) {
+        setAssetsReady(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ready = fontsLoaded && assetsReady;
+
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+    // Native splash stays up until fonts + first-paint art are ready —
+    // no ActivityIndicator flash between splash and home.
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  if (!ready) {
+    return null;
   }
 
   return (
@@ -65,11 +82,6 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  loading: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.skyLight,
+    backgroundColor: colors.sky,
   },
 });
