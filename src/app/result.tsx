@@ -60,7 +60,7 @@ export default function ResultScreen() {
           style={isLandscape ? styles.actionHalf : undefined}
         />
         <PrimaryButton
-          label="BUMALIK SA MAPA"
+          label="BUMALIK"
           icon={Map}
           onPress={() => router.replace('/map')}
           variant="ghost"
