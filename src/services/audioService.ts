@@ -51,12 +51,12 @@ function resolvePlaybackDone() {
   resolve?.();
 }
 
-/** Match generate-audio.py speak_text_for_syllable — keep Abakada vowels, not English. */
+/** Match generate-audio.py — Abakada pantig vowels: ah/eh/ee/oh/oo. */
 const FILIPINO_VOWEL_SPEAK: Record<string, string> = {
   a: 'ah',
   e: 'eh',
-  i: 'ih',
-  o: 'o',
+  i: 'ee',
+  o: 'oh',
   u: 'oo',
 };
 
@@ -66,7 +66,7 @@ function speakTextForSyllable(syllable: string): string {
     return syl;
   }
 
-  // Tagalog G is always hard /g/. English softens ge/gi to /dʒ/ (J).
+  // Tagalog G is always hard /g/ — never English soft J (/dʒ/).
   // Spanish-style "gue"/"gui" keeps hard G for neural TTS.
   if (syl.startsWith('ge')) {
     const rest = syl.slice(2);
@@ -74,37 +74,12 @@ function speakTextForSyllable(syllable: string): string {
   }
   if (syl.startsWith('gi')) {
     const rest = syl.slice(2);
-    return rest ? `gui${rest}` : 'guih';
+    return rest ? `gui${rest}` : 'guee';
   }
 
-  // Lone O / U: plain / "oo" (accented alone often fails on the neural voice).
-  if (syl === 'o') {
-    return 'o';
-  }
-  if (syl === 'u') {
-    return 'oo';
-  }
-
-  // English "so" hijacks Tagalog pantig SO — force clear Filipino /so/.
-  if (syl === 'so') {
-    return 'sóh';
-  }
-
-  // CV ending in O: acute accent → short Filipino /o/ (tó), not English "toe"/"tooo".
-  if (syl.length === 2 && syl[1] === 'o') {
-    return `${syl[0]}ó`;
-  }
-
-  // CV ending in U: acute accent → short /u/ (pú), not English "poo" (puno→"pun").
-  if (syl.length === 2 && syl[1] === 'u') {
-    return `${syl[0]}ú`;
-  }
-
-  if (syl.length === 1 && FILIPINO_VOWEL_SPEAK[syl]) {
-    return FILIPINO_VOWEL_SPEAK[syl];
-  }
-  if (syl.length === 2 && FILIPINO_VOWEL_SPEAK[syl[1]]) {
-    return `${syl[0]}${FILIPINO_VOWEL_SPEAK[syl[1]]}`;
+  const last = syl[syl.length - 1];
+  if (FILIPINO_VOWEL_SPEAK[last]) {
+    return `${syl.slice(0, -1)}${FILIPINO_VOWEL_SPEAK[last]}`;
   }
   return syl;
 }

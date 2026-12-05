@@ -113,16 +113,13 @@ def slugify(value: str) -> str:
     return value.strip().lower().replace(" ", "-")
 
 
-# Bare pantig like "be"/"to"/"si" often get English readings from neural TTS.
-# Respell open vowels toward Abakada values:
-#   e→eh (/ɛ/), i→ih (/i/),
-#   o→ short /o/ (NOT English "oh"/oʊ and NOT drawn-out "ooo"),
-#   u→ short /u/ via "ú" on CV (pú); lone u uses "oo" (never "uh"/ʌ).
+# Global Abakada vowel map for pantig TTS only (not words/sentences):
+#   a→ah, e→eh, i→ee, o→oh, u→oo
 _FILIPINO_VOWEL_SPEAK = {
     "a": "ah",
     "e": "eh",
-    "i": "ih",
-    "o": "o",
+    "i": "ee",
+    "o": "oh",
     "u": "oo",
 }
 
@@ -133,39 +130,20 @@ def speak_text_for_syllable(syllable: str) -> str:
     if not syl:
         return syl
 
-    # Tagalog G is always hard /g/ (gatas, ginto). English softens ge/gi to /dʒ/ (J).
-    # Spanish-style "gue"/"gui" keeps hard G for neural TTS (ge→gueh, gi→guih, ging→guing).
+    # Tagalog G is always hard /g/ (gatas, ginto) — never English soft J (/dʒ/).
+    # Spanish-style "gue"/"gui" keeps hard G for neural TTS.
+    # ge→gueh, gi→guee (matches eh/ee map); ging→guing, etc.
     if syl.startswith("ge"):
         rest = syl[2:]
         return "gueh" if not rest else f"gue{rest}"
     if syl.startswith("gi"):
         rest = syl[2:]
-        return "guih" if not rest else f"gui{rest}"
+        return "guee" if not rest else f"gui{rest}"
 
-    # Lone O / U: plain / "oo" (accented alone often fails on this voice).
-    if syl == "o":
-        return "o"
-    if syl == "u":
-        return "oo"
-
-    # English "so" hijacks Tagalog pantig SO — force a clear Filipino /so/.
-    if syl == "so":
-        return "sóh"
-
-    # CV ending in O: acute accent keeps short Spanish/Filipino /o/ (tó, bó),
-    # avoiding English diphthong "toe" and elongated "tooo".
-    if len(syl) == 2 and syl[0].isalpha() and syl[1] == "o":
-        return f"{syl[0]}ó"
-
-    # CV ending in U: acute accent keeps short /u/ (pú), not English "poo"
-    # which swallows the next pantig (puno → "pun").
-    if len(syl) == 2 and syl[0].isalpha() and syl[1] == "u":
-        return f"{syl[0]}ú"
-
-    if len(syl) == 1 and syl in _FILIPINO_VOWEL_SPEAK:
-        return _FILIPINO_VOWEL_SPEAK[syl]
-    if len(syl) == 2 and syl[0].isalpha() and syl[1] in _FILIPINO_VOWEL_SPEAK:
-        return f"{syl[0]}{_FILIPINO_VOWEL_SPEAK[syl[1]]}"
+    # Any pantig that ends in a/e/i/o/u uses the global vowel map.
+    last = syl[-1]
+    if last in _FILIPINO_VOWEL_SPEAK:
+        return f"{syl[:-1]}{_FILIPINO_VOWEL_SPEAK[last]}"
     return syl
 
 
