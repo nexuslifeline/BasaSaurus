@@ -47,6 +47,29 @@ function resolvePlaybackDone() {
   resolve?.();
 }
 
+/** Match generate-audio.py speak_text_for_syllable — keep Abakada vowels, not English. */
+const FILIPINO_VOWEL_SPEAK: Record<string, string> = {
+  a: 'ah',
+  e: 'eh',
+  i: 'ih',
+  o: 'ooo',
+  u: 'oo',
+};
+
+function speakTextForSyllable(syllable: string): string {
+  const syl = syllable.trim().toLowerCase();
+  if (!syl) {
+    return syl;
+  }
+  if (syl.length === 1 && FILIPINO_VOWEL_SPEAK[syl]) {
+    return FILIPINO_VOWEL_SPEAK[syl];
+  }
+  if (syl.length === 2 && FILIPINO_VOWEL_SPEAK[syl[1]]) {
+    return `${syl[0]}${FILIPINO_VOWEL_SPEAK[syl[1]]}`;
+  }
+  return syl;
+}
+
 function normalizeKey(value: string): string {
   return value
     .trim()
@@ -290,7 +313,7 @@ export const audioService = {
       }
     }
 
-    await speakWithFallback(syllable, options);
+    await speakWithFallback(speakTextForSyllable(syllable), options);
   },
 
   async speakWord(word: string, options?: SpeakOptions): Promise<void> {

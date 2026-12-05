@@ -117,6 +117,31 @@ def speak_text_for_word(word: str) -> str:
     return word.strip().lower().replace("-", " ")
 
 
+# Bare pantig like "be"/"to"/"si" often get English readings from neural TTS.
+# Respell open vowels toward Abakada values:
+#   e→eh (/ɛ/), i→ih (/i/), o→ooo (pure /o/, not English "oh"/oʊ),
+#   u→oo (/u/ as in boot — never "uh"/ʌ which sounds English).
+_FILIPINO_VOWEL_SPEAK = {
+    "a": "ah",
+    "e": "eh",
+    "i": "ih",
+    "o": "ooo",
+    "u": "oo",
+}
+
+
+def speak_text_for_syllable(syllable: str) -> str:
+    """TTS-safe text for a preschool Abakada pantig (slug/file name stays unchanged)."""
+    syl = syllable.strip().lower()
+    if not syl:
+        return syl
+    if len(syl) == 1 and syl in _FILIPINO_VOWEL_SPEAK:
+        return _FILIPINO_VOWEL_SPEAK[syl]
+    if len(syl) == 2 and syl[0].isalpha() and syl[1] in _FILIPINO_VOWEL_SPEAK:
+        return f"{syl[0]}{_FILIPINO_VOWEL_SPEAK[syl[1]]}"
+    return syl
+
+
 def parse_words() -> list[str]:
     words: list[str] = []
     for path in sorted(WORDS_DIR.glob("level*.ts")):
@@ -414,8 +439,10 @@ async def main() -> None:
         for syllable in syllables:
             slug = slugify(syllable)
             out = AUDIO_SYLLABLES / f"{slug}.mp3"
-            created = await synthesize(syllable.lower(), out, force=args.force)
-            print(f"  syl   {slug}{' (new)' if created else ' (skip)'}")
+            speak = speak_text_for_syllable(syllable)
+            created = await synthesize(speak, out, force=args.force)
+            note = f" → {speak}" if speak != slug else ""
+            print(f"  syl   {slug}{note}{' (new)' if created else ' (skip)'}")
 
     if not only_syllables and not only_prompts and not only_sentences and not only_intros:
         for slug, text in FEEDBACK.items():

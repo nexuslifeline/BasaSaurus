@@ -20,6 +20,9 @@ export const colors = {
   black: '#1A1A1A',
   success: '#4CAF50',
   warning: '#FFB74D',
+  /** Soft coral for destructive actions (reset) — clear, not alarming. */
+  danger: '#E57373',
+  dangerDark: '#C62828',
   errorSoft: '#FFCDD2',
   locked: '#A8B8A4',
   shadow: 'rgba(47, 74, 42, 0.18)',

@@ -175,7 +175,7 @@ export default function SettingsScreen() {
         <PrimaryButton
           label="I-RESET ANG PROGRESO"
           onPress={openResetModal}
-          variant="ghost"
+          variant="danger"
         />
       </ScrollView>
 
@@ -223,7 +223,7 @@ export default function SettingsScreen() {
                     onPress={() => {
                       void confirmReset();
                     }}
-                    variant="secondary"
+                    variant="danger"
                     style={styles.modalActionBtn}
                     disabled={resetting}
                   />

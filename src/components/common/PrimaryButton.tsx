@@ -8,7 +8,7 @@ import { fonts, fontSizes } from '@/constants/typography';
 interface PrimaryButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'accent' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'danger';
   disabled?: boolean;
   style?: ViewStyle;
   /** Optional leading icon for preschool action clarity. */
@@ -35,6 +35,11 @@ const variantStyles = {
     background: colors.card,
     shadow: colors.creamDark,
     text: colors.text,
+  },
+  danger: {
+    background: colors.danger,
+    shadow: colors.dangerDark,
+    text: colors.white,
   },
 } as const;
 
