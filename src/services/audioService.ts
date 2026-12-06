@@ -9,12 +9,19 @@ import { Platform } from 'react-native';
 import {
   feedbackAudioModules,
   introAudioModules,
+  madalasAudioModules,
   promptAudioModules,
   sentenceBlankAudioModules,
   sentenceFullAudioModules,
   syllableAudioModules,
   wordAudioModules,
 } from '@/audio/audioManifest';
+
+/** Display text → TTS-safe speak for madalas na salita (ng ≈ /nang/). */
+const MADALAS_SPEAK: Record<string, string> = {
+  ng: 'nang',
+  o: 'oh',
+};
 
 /**
  * Prefer local Filipino neural mp3s; fall back to device Speech TTS.
@@ -98,6 +105,16 @@ function speakTextForSyllable(syllable: string): string {
     return rest ? `gui${rest}` : 'guee';
   }
 
+  // Pantig NU → "nuu" (bare "nu"/"nooh"/"noo" → English "new").
+  if (syl === 'nu') {
+    return 'nuu';
+  }
+
+  // Lone Abakada pantig I → "ih" (Tagalog /i/; bare "ee"/"eee" drift English-y).
+  if (syl === 'i') {
+    return 'ih';
+  }
+
   // Lone U → "ooh" via the vowel map (bare "u"/"uu"/"oo" → English "you").
   const last = syl[syl.length - 1];
   if (FILIPINO_VOWEL_SPEAK[last]) {
@@ -106,9 +123,17 @@ function speakTextForSyllable(syllable: string): string {
   return syl;
 }
 
+/** Match generate-audio.py — words this voice misreads as English. */
+const WORD_SPEAK_OVERRIDES: Record<string, string> = {
+  bibe: 'beebeh',
+  // TTS-only respelling; on-screen word stays SORBETES.
+  sorbetes: 'sor-beh-test',
+};
+
 /** Match generate-audio.py speak_text_for_word — natural Tagalog (not pantig-joined). */
 function speakTextForWord(word: string): string {
-  return word.trim().toLowerCase().replace(/-/g, ' ');
+  const cleaned = word.trim().toLowerCase().replace(/-/g, ' ');
+  return WORD_SPEAK_OVERRIDES[cleaned] ?? cleaned;
 }
 
 function normalizeKey(value: string): string {
@@ -479,6 +504,25 @@ export const audioService = {
     }
 
     return speakWithFallback(speakTextForWord(word), options);
+  },
+
+  /** Madalas na salita (pantukoy + pang-ugnay + high-frequency). */
+  async speakMadalas(
+    text: string,
+    options?: SpeakOptions,
+  ): Promise<boolean> {
+    if (options?.enabled === false) {
+      return false;
+    }
+
+    const key = normalizeKey(text);
+    const moduleId = madalasAudioModules[key];
+    if (moduleId != null) {
+      return playModule(moduleId, key);
+    }
+
+    const speak = MADALAS_SPEAK[key] ?? text.trim().toLowerCase();
+    return speakWithFallback(speak, options);
   },
 
   /** @returns false if disabled, interrupted, or play failed. */

@@ -20,6 +20,7 @@ import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
+import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 import { calculateStars } from '@/utils/scoring';
 
 /**
@@ -192,7 +193,9 @@ export function BuildWordGame() {
             <QuestionCard prompt="Ayusin ang mga pantig">
               <WordIllustration imageKey={current.imageKey} size={artSize} />
               {feedbackKind === 'correct' ? (
-                <Text style={styles.revealedWord}>{current.word}</Text>
+                <Text style={styles.revealedWord}>
+                  {formatAnswerCasing(current.word, progress.answerCasing)}
+                </Text>
               ) : null}
               <View style={styles.audioRow}>
                 <AudioButton
@@ -215,7 +218,11 @@ export function BuildWordGame() {
                       onPress={() => handleRemoveFromSlot(slotIndex)}
                       style={[styles.slot, value != null && styles.slotFilled]}
                     >
-                      <Text style={styles.slotText}>{value ?? '·'}</Text>
+                      <Text style={styles.slotText}>
+                        {value
+                          ? formatAnswerCasing(value, progress.answerCasing)
+                          : '·'}
+                      </Text>
                     </Pressable>
                   );
                 })}
@@ -236,7 +243,9 @@ export function BuildWordGame() {
                     onPress={() => handlePickSyllable(syllable, bankIndex)}
                     style={[styles.bankChip, used && styles.bankUsed]}
                   >
-                    <Text style={styles.bankText}>{syllable}</Text>
+                    <Text style={styles.bankText}>
+                      {formatAnswerCasing(syllable, progress.answerCasing)}
+                    </Text>
                   </Pressable>
                 );
               })}
@@ -296,8 +305,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   slot: {
-    minWidth: 64,
-    minHeight: 56,
+    minWidth: 72,
+    minHeight: 64,
     borderRadius: radii.md,
     borderWidth: 3,
     borderColor: colors.primary,
@@ -313,7 +322,7 @@ const styles = StyleSheet.create({
   },
   slotText: {
     fontFamily: fonts.reading,
-    fontSize: fontSizes.xl,
+    fontSize: fontSizes.xxl,
     color: colors.text,
   },
   pickerZone: {
@@ -327,8 +336,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   bankChip: {
-    minWidth: 72,
-    minHeight: 56,
+    minWidth: 80,
+    minHeight: 64,
     borderRadius: radii.md,
     backgroundColor: colors.cream,
     borderWidth: 3,
@@ -342,7 +351,7 @@ const styles = StyleSheet.create({
   },
   bankText: {
     fontFamily: fonts.reading,
-    fontSize: fontSizes.lg,
+    fontSize: fontSizes.xl,
     color: colors.text,
   },
 });

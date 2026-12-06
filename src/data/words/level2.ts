@@ -10,7 +10,7 @@ export const level2Words: WordDefinition[] = [
   { id: 'l2-kabayo', word: 'KABAYO', syllables: ['KA', 'BA', 'YO'], imageKey: 'kabayo', audioKey: 'kabayo', imagePrompt: 'Friendly brown horse', difficulty: 2 },
   { id: 'l2-palaka', word: 'PALAKA', syllables: ['PA', 'LA', 'KA'], imageKey: 'palaka', audioKey: 'palaka', imagePrompt: 'Cute green frog', difficulty: 2 },
   { id: 'l2-tutubi', word: 'TUTUBI', syllables: ['TU', 'TU', 'BI'], imageKey: 'tutubi', audioKey: 'tutubi', imagePrompt: 'Cute dragonfly', difficulty: 2 },
-  { id: 'l2-paruparo', word: 'PARU-PARO', syllables: ['PA', 'RU', 'PA', 'RO'], imageKey: 'paruparo', audioKey: 'paruparo', imagePrompt: 'Bright butterfly', difficulty: 2 },
+  { id: 'l2-paruparo', word: 'PARU-PARO', syllables: ['PA', 'RU', 'PA', 'RO'], imageKey: 'paruparo', audioKey: 'paru-paro', imagePrompt: 'Bright butterfly', difficulty: 2 },
   { id: 'l2-kalapati', word: 'KALAPATI', syllables: ['KA', 'LA', 'PA', 'TI'], imageKey: 'kalapati', audioKey: 'kalapati', imagePrompt: 'White dove', difficulty: 2 },
   // Food
   { id: 'l2-guyabano', word: 'GUYABANO', syllables: ['GU', 'YA', 'BA', 'NO'], imageKey: 'guyabano', audioKey: 'guyabano', imagePrompt: 'Green soursop fruit', difficulty: 2 },
@@ -25,7 +25,7 @@ export const level2Words: WordDefinition[] = [
   { id: 'l2-buwaya', word: 'BUWAYA', syllables: ['BU', 'WA', 'YA'], imageKey: 'buwaya', audioKey: 'buwaya', imagePrompt: 'Friendly cartoon crocodile', difficulty: 2 },
   { id: 'l2-gitara', word: 'GITARA', syllables: ['GI', 'TA', 'RA'], imageKey: 'gitara', audioKey: 'gitara', imagePrompt: 'Acoustic guitar', difficulty: 2 },
   { id: 'l2-gumamela', word: 'GUMAMELA', syllables: ['GU', 'MA', 'ME', 'LA'], imageKey: 'gumamela', audioKey: 'gumamela', imagePrompt: 'Hibiscus flower', difficulty: 2 },
-  { id: 'l2-raketa', word: 'RAKETA', syllables: ['RA', 'KE', 'TA'], imageKey: 'raketa', audioKey: 'raketa', imagePrompt: 'Toy rocket', difficulty: 2 },
+  { id: 'l2-raketa', word: 'RAKETA', syllables: ['RA', 'KE', 'TA'], imageKey: 'raketa', audioKey: 'raketa', imagePrompt: 'Badminton racket', difficulty: 2 },
   // Home / everyday
   { id: 'l2-telepono', word: 'TELEPONO', syllables: ['TE', 'LE', 'PO', 'NO'], imageKey: 'telepono', audioKey: 'telepono', imagePrompt: 'Telephone', difficulty: 2 },
   { id: 'l2-kusina', word: 'KUSINA', syllables: ['KU', 'SI', 'NA'], imageKey: 'kusina', audioKey: 'kusina', imagePrompt: 'Kitchen', difficulty: 2 },

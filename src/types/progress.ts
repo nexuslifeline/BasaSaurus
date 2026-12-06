@@ -1,4 +1,8 @@
 import {
+  DEFAULT_ANSWER_CASING,
+  type AnswerCasing,
+} from '@/constants/answerCasing';
+import {
   DEFAULT_QUESTIONS_PER_ROUND,
   type QuestionsPerRound,
 } from '@/constants/gameplay';
@@ -30,6 +34,8 @@ export interface ProgressState {
   feedbackSoundEnabled: boolean;
   /** Questions per gameplay round (parent setting). */
   questionsPerRound: QuestionsPerRound;
+  /** How answer boxes / word prompts are capitalized (display only). */
+  answerCasing: AnswerCasing;
   /** Activity ids that already showed Basa-Saurus's first-time intro. */
   seenGameIntros: string[];
   lastActivityId?: string;
@@ -46,5 +52,6 @@ export const DEFAULT_PROGRESS: ProgressState = {
   soundEnabled: true,
   feedbackSoundEnabled: true,
   questionsPerRound: DEFAULT_QUESTIONS_PER_ROUND,
+  answerCasing: DEFAULT_ANSWER_CASING,
   seenGameIntros: [],
 };

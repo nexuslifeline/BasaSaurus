@@ -37,6 +37,7 @@ AUDIO_FEEDBACK = ROOT / "assets" / "audio" / "feedback"
 AUDIO_PROMPTS = ROOT / "assets" / "audio" / "prompts"
 AUDIO_SENTENCES = ROOT / "assets" / "audio" / "sentences"
 AUDIO_INTROS = ROOT / "assets" / "audio" / "intros"
+AUDIO_MADALAS = ROOT / "assets" / "audio" / "madalas"
 MANIFEST = ROOT / "src" / "audio" / "audioManifest.ts"
 
 VOICE = "fil-PH-BlessicaNeural"
@@ -102,10 +103,44 @@ INTROS = {
         "Pakinggan mo ang salita "
         "at piliin ang tamang larawan."
     ),
-    "intro-sentences": (
-        "Basahin ang pangungusap o pakinggan ito "
-        "upang mahanap ang nawawalang salita sa patlang."
+    "intro-basahin-kard": (
+        "Pumili ng kard. Basahin at pakinggan "
+        "ang pantig, salita, o madalas na salita."
     ),
+    "intro-sentences": (
+        "Punan ang patlang sa pangungusap. "
+        "Piliin ang tamang salita."
+    ),
+}
+
+# Madalas na salita — pantukoy + pang-ugnay + early high-frequency words.
+# Display slug → TTS speak text.
+MADALAS = {
+    "ang": "ang",
+    "ng": "nang",
+    "sa": "sa",
+    "mga": "mga",
+    "si": "si",
+    "ni": "ni",
+    "kay": "kay",
+    "sina": "sina",
+    "nina": "nina",
+    "kina": "kina",
+    "ay": "ay",
+    "at": "at",
+    "na": "na",
+    "o": "oh",
+    "kung": "kung",
+    "kapag": "kapag",
+    "para": "para",
+    "pero": "pero",
+    "dahil": "dahil",
+    "upang": "upang",
+    "may": "may",
+    "wala": "wala",
+    "ito": "ito",
+    "iyan": "iyan",
+    "iyon": "iyon",
 }
 
 
@@ -142,6 +177,15 @@ def speak_text_for_syllable(syllable: str) -> str:
     if syl.startswith("gi"):
         rest = syl[2:]
         return "guee" if not rest else f"gui{rest}"
+
+    # Pantig NU — independent token "nuu" (Tagalog /nu/).
+    # Bare "nu"/"nooh"/"noo" drift to English "new" on this voice.
+    if syl == "nu":
+        return "nuu"
+
+    # Lone Abakada pantig I — "ih" (Tagalog /i/; bare "ee"/"eee" drift English-y).
+    if syl == "i":
+        return "ih"
 
     # Any pantig that ends in a/e/i/o/u uses the global vowel map
     # (lone U → "ooh", same single-pantig path as ah/eh/ee/oh).
@@ -185,6 +229,15 @@ def word_syllables_map() -> dict[str, list[str]]:
     return _word_syllables_cache
 
 
+# Words this voice misreads as English — TTS-safe Tagalog respellings.
+_WORD_SPEAK_OVERRIDES = {
+    # Duckling /bi.be/ — bare "bibe" drifts to English on BlessicaNeural.
+    "bibe": "beebeh",
+    # Ice cream /sor.be.tes/ — bare "sorbetes" is read English/French on this voice.
+    "sorbetes": "sor-beh-test",
+}
+
+
 def speak_text_for_word(
     word: str,
     syllables: list[str] | None = None,
@@ -193,7 +246,8 @@ def speak_text_for_word(
 ) -> str:
     """Natural Tagalog word for TTS (same as in a sentence). Pantig rules stay for syllables only."""
     del syllables, joiner  # kept for call-site compatibility; unused
-    return word.strip().lower().replace("-", " ")
+    cleaned = word.strip().lower().replace("-", " ")
+    return _WORD_SPEAK_OVERRIDES.get(cleaned, cleaned)
 
 
 def parse_sentences() -> list[dict[str, str]]:
@@ -247,7 +301,8 @@ def abakada_syllable_catalog() -> set[str]:
 
 
 def all_syllables() -> list[str]:
-    return sorted(parse_syllables_from_words() | abakada_syllable_catalog(), key=str.lower)
+    """Abakada pantig only (vowels + CV). Word-internal CVC tiles use TTS fallback."""
+    return sorted(abakada_syllable_catalog(), key=str.lower)
 
 
 async def synthesize(
@@ -274,6 +329,14 @@ async def synthesize_abakada_u(out_path: Path, *, force: bool) -> bool:
     because bare "u"/"uu"/"oo" are read as English "you" on this voice.
     """
     return await synthesize(speak_text_for_syllable("u"), out_path, force=force)
+
+
+async def synthesize_pantig_nu(out_path: Path, *, force: bool) -> bool:
+    """Pantig NU from scratch as one TTS token (not trimmed from a longer word).
+
+    Spelling is \"nuu\" because bare \"nu\"/\"nooh\"/\"noo\" read as English \"new\".
+    """
+    return await synthesize(speak_text_for_syllable("nu"), out_path, force=force)
 
 
 async def synthesize_intro(text: str, out_path: Path, *, force: bool) -> bool:
@@ -387,6 +450,7 @@ def write_manifest(
     sentence_full_slugs: list[str],
     sentence_blank_slugs: list[str],
     intro_slugs: list[str],
+    madalas_slugs: list[str],
 ) -> None:
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     lines = [
@@ -417,6 +481,13 @@ def write_manifest(
     lines.append("export const introAudioModules: Record<string, number> = {")
     for slug in intro_slugs:
         lines.append(f"  '{slug}': require('../../assets/audio/intros/{slug}.mp3'),")
+    lines.append("};")
+    lines.append("")
+    lines.append("export const madalasAudioModules: Record<string, number> = {")
+    for slug in madalas_slugs:
+        lines.append(
+            f"  '{slug}': require('../../assets/audio/madalas/{slug}.mp3'),"
+        )
     lines.append("};")
     lines.append("")
     lines.append("export const sentenceFullAudioModules: Record<string, number> = {")
@@ -464,6 +535,11 @@ async def main() -> None:
         action="store_true",
         help="Only generate/update Basa-Saurus intro clips + manifest",
     )
+    parser.add_argument(
+        "--madalas-only",
+        action="store_true",
+        help="Only generate/update madalas-na-salita clips + manifest",
+    )
     args = parser.parse_args()
 
     words = parse_words()
@@ -475,11 +551,13 @@ async def main() -> None:
     print(
         f"Words: {len(words)} | Syllables: {len(syllables)} | "
         f"Feedback: {len(FEEDBACK)} | Prompts: {len(PROMPTS)} | "
-        f"Sentences: {len(sentences)} | Intros: {len(INTROS)}"
+        f"Sentences: {len(sentences)} | Intros: {len(INTROS)} | "
+        f"Madalas: {len(MADALAS)}"
     )
 
     word_slugs = [slugify(word) for word in words]
     syllable_slugs = [slugify(syllable) for syllable in syllables]
+    madalas_slugs = list(MADALAS.keys())
     feedback_slugs = list(FEEDBACK.keys())
     prompt_slugs = list(PROMPTS.keys())
     sentence_slugs = [item["key"] for item in sentences]
@@ -490,12 +568,14 @@ async def main() -> None:
     only_prompts = args.prompts_only
     only_sentences = args.sentences_only
     only_intros = args.intros_only
+    only_madalas = args.madalas_only
     only_any = (
         only_syllables
         or only_words
         or only_prompts
         or only_sentences
         or only_intros
+        or only_madalas
     )
 
     if only_words or not only_any:
@@ -515,6 +595,13 @@ async def main() -> None:
                 created = await synthesize_abakada_u(out, force=args.force)
                 print(
                     f"  syl   u → ooh (Tagalog /u/, single pantig)"
+                    f"{' (new)' if created else ' (skip)'}"
+                )
+                continue
+            if slug == "nu":
+                created = await synthesize_pantig_nu(out, force=args.force)
+                print(
+                    f"  syl   nu → nuu (Tagalog /nu/, single pantig)"
                     f"{' (new)' if created else ' (skip)'}"
                 )
                 continue
@@ -556,26 +643,23 @@ async def main() -> None:
             created = await synthesize_intro(text, out, force=args.force)
             print(f"  intro {slug}{' (new)' if created else ' (skip)'}")
 
-    existing_words = sorted({p.stem for p in AUDIO_WORDS.glob("*.mp3")} | set(word_slugs))
-    existing_syllables = sorted({p.stem for p in AUDIO_SYLLABLES.glob("*.mp3")} | set(syllable_slugs))
-    existing_feedback = sorted({p.stem for p in AUDIO_FEEDBACK.glob("*.mp3")} | set(feedback_slugs))
-    existing_prompts = sorted({p.stem for p in AUDIO_PROMPTS.glob("*.mp3")} | set(prompt_slugs))
-    existing_sentence_full = sorted(
-        {
-            p.stem
-            for p in AUDIO_SENTENCES.glob("*.mp3")
-            if not p.stem.endswith("-blank")
-        }
-        | set(sentence_slugs)
-    )
-    existing_sentence_blank = sorted(
-        {
-            p.stem[: -len("-blank")]
-            for p in AUDIO_SENTENCES.glob("*-blank.mp3")
-        }
-        | set(sentence_slugs)
-    )
-    existing_intros = sorted({p.stem for p in AUDIO_INTROS.glob("*.mp3")} | set(intro_slugs))
+    if only_madalas or not only_any:
+        AUDIO_MADALAS.mkdir(parents=True, exist_ok=True)
+        for slug, speak in MADALAS.items():
+            out = AUDIO_MADALAS / f"{slug}.mp3"
+            created = await synthesize(speak, out, force=args.force)
+            note = f" → {speak}" if speak != slug else ""
+            print(f"  madalas {slug}{note}{' (new)' if created else ' (skip)'}")
+
+    # Manifest tracks current data sets only (do not re-include deleted orphans).
+    existing_words = sorted(set(word_slugs))
+    existing_syllables = sorted(set(syllable_slugs))
+    existing_feedback = sorted(set(feedback_slugs))
+    existing_prompts = sorted(set(prompt_slugs))
+    existing_sentence_full = sorted(set(sentence_slugs))
+    existing_sentence_blank = sorted(set(sentence_slugs))
+    existing_intros = sorted(set(intro_slugs))
+    existing_madalas = sorted(madalas_slugs)
     write_manifest(
         existing_words,
         existing_syllables,
@@ -584,6 +668,7 @@ async def main() -> None:
         existing_sentence_full,
         existing_sentence_blank,
         existing_intros,
+        existing_madalas,
     )
     print(f"Wrote manifest: {MANIFEST.relative_to(ROOT)}")
     print("Done.")

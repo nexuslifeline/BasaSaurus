@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { AnswerCasing } from '@/constants/answerCasing';
 import type { QuestionsPerRound } from '@/constants/gameplay';
 import {
   applyActivityCompletion,
@@ -36,6 +37,7 @@ interface ProgressContextValue {
   setSoundEnabled: (enabled: boolean) => Promise<void>;
   setFeedbackSoundEnabled: (enabled: boolean) => Promise<void>;
   setQuestionsPerRound: (count: QuestionsPerRound) => Promise<void>;
+  setAnswerCasing: (casing: AnswerCasing) => Promise<void>;
   markActivityIntroSeen: (activityId: ActivityId) => Promise<void>;
   clearProgress: () => Promise<void>;
 }
@@ -125,6 +127,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [persist, progress],
   );
 
+  const setAnswerCasing = useCallback(
+    async (casing: AnswerCasing) => {
+      await persist({ ...progress, answerCasing: casing });
+    },
+    [persist, progress],
+  );
+
   const markActivityIntroSeen = useCallback(
     async (activityId: ActivityId) => {
       const next = markGameIntroSeen(progress, activityId);
@@ -144,10 +153,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       soundEnabled: progress.soundEnabled,
       feedbackSoundEnabled: progress.feedbackSoundEnabled,
       questionsPerRound: progress.questionsPerRound,
+      answerCasing: progress.answerCasing,
     };
     setProgress(next);
     await saveProgress(next);
   }, [
+    progress.answerCasing,
     progress.feedbackSoundEnabled,
     progress.questionsPerRound,
     progress.soundEnabled,
@@ -162,6 +173,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setSoundEnabled,
       setFeedbackSoundEnabled,
       setQuestionsPerRound,
+      setAnswerCasing,
       markActivityIntroSeen,
       clearProgress,
     }),
@@ -173,6 +185,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setSoundEnabled,
       setFeedbackSoundEnabled,
       setQuestionsPerRound,
+      setAnswerCasing,
       markActivityIntroSeen,
       clearProgress,
     ],

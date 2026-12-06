@@ -13,6 +13,7 @@ import { spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
 import { getActivityById } from '@/data/activities';
 import { getGameIntro } from '@/data/gameIntros';
+import { BasahinKardGame } from '@/features/basahin-kard/BasahinKardGame';
 import { BuildWordGame } from '@/features/build-word/BuildWordGame';
 import { FindPictureGame } from '@/features/find-picture/FindPictureGame';
 import { GuessWordGame } from '@/features/guess-word/GuessWordGame';
@@ -55,6 +56,9 @@ export default function GameActivityScreen() {
   }
   if (activityId === 'find-picture') {
     return <FindPictureGame />;
+  }
+  if (activityId === 'basahin-kard') {
+    return <BasahinKardGame />;
   }
   if (activityId === 'sentences') {
     return <SentencesGame />;

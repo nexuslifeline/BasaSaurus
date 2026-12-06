@@ -37,11 +37,16 @@ export const gameIntros: Record<ActivityId, GameIntroContent> = {
     speakText: 'Pakinggan mo ang salita at piliin ang tamang larawan.',
     audioKey: 'intro-find-picture',
   },
-  sentences: {
+  'basahin-kard': {
     message:
-      'Basahin ang pangungusap o pakinggan ito upang mahanap ang nawawalang salita sa patlang.',
+      'Pumili ng kard. Basahin at pakinggan ang pantig, salita, o madalas na salita.',
     speakText:
-      'Basahin ang pangungusap o pakinggan ito upang mahanap ang nawawalang salita sa patlang.',
+      'Pumili ng kard. Basahin at pakinggan ang pantig, salita, o madalas na salita.',
+    audioKey: 'intro-basahin-kard',
+  },
+  sentences: {
+    message: 'Punan ang patlang sa pangungusap. Piliin ang tamang salita.',
+    speakText: 'Punan ang patlang sa pangungusap. Piliin ang tamang salita.',
     audioKey: 'intro-sentences',
   },
 };

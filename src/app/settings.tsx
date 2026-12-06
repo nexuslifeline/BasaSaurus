@@ -14,6 +14,12 @@ import { ArrowLeft } from 'lucide-react-native';
 import { IconButton } from '@/components/common/IconButton';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { Screen } from '@/components/common/Screen';
+import {
+  ANSWER_CASING_HINTS,
+  ANSWER_CASING_LABELS,
+  ANSWER_CASING_OPTIONS,
+  type AnswerCasing,
+} from '@/constants/answerCasing';
 import { colors } from '@/constants/colors';
 import {
   QUESTIONS_PER_ROUND_OPTIONS,
@@ -32,6 +38,7 @@ export default function SettingsScreen() {
     setSoundEnabled,
     setFeedbackSoundEnabled,
     setQuestionsPerRound,
+    setAnswerCasing,
     clearProgress,
   } = useProgress();
   const [resetModalVisible, setResetModalVisible] = useState(false);
@@ -62,6 +69,16 @@ export default function SettingsScreen() {
     }
     setResetModalVisible(false);
     setResetDone(false);
+  };
+
+  /** After successful reset — acknowledge then return to Home (fresh start). */
+  const finishResetAndGoHome = () => {
+    if (resetting) {
+      return;
+    }
+    setResetModalVisible(false);
+    setResetDone(false);
+    router.replace('/home');
   };
 
   const confirmReset = async () => {
@@ -178,14 +195,39 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Progreso</Text>
-          <Text style={styles.stat}>Bituin: {progress.totalStars}</Text>
-          <Text style={styles.stat}>Antas: {progress.currentLevel}</Text>
-          <Text style={styles.stat}>
-            Natapos na tanong: {progress.completedQuestions}
+          <Text style={styles.sectionTitle}>Titik ng sagot</Text>
+          <Text style={styles.settingHint}>
+            Paano ipapakita ang sagot sa kahon, pantig, at salita (hal. Hanapin
+            ang Larawan). Hindi binabago ang tunog.
           </Text>
-          <Text style={styles.stat}>
-            Dinosaur: {progress.unlockedDinosaurIds.length}
+          <View style={styles.optionRow}>
+            {ANSWER_CASING_OPTIONS.map((casing) => {
+              const selected = progress.answerCasing === casing;
+              return (
+                <Pressable
+                  key={casing}
+                  onPress={() => {
+                    void setAnswerCasing(casing as AnswerCasing);
+                  }}
+                  style={[styles.optionChip, selected && styles.optionChipSelected]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={ANSWER_CASING_HINTS[casing]}
+                >
+                  <Text
+                    style={[
+                      styles.optionChipText,
+                      selected && styles.optionChipTextSelected,
+                    ]}
+                  >
+                    {ANSWER_CASING_LABELS[casing]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.casingHint}>
+            {ANSWER_CASING_HINTS[progress.answerCasing]}
           </Text>
         </View>
 
@@ -224,7 +266,7 @@ export default function SettingsScreen() {
                 <Text style={styles.modalBody}>Na-reset ang progreso.</Text>
                 <PrimaryButton
                   label="Sige"
-                  onPress={closeResetModal}
+                  onPress={finishResetAndGoHome}
                   variant="primary"
                 />
               </>
@@ -233,7 +275,8 @@ export default function SettingsScreen() {
                 <Text style={styles.modalTitle}>I-reset ang progreso?</Text>
                 <Text style={styles.modalBody}>
                   Mawawala ang mga bituin, koleksyon, at natapos na laro.
-                  Mananatili ang settings ng tunog at bilang ng tanong.
+                  Mananatili ang settings ng tunog, bilang ng tanong, at titik
+                  ng sagot.
                 </Text>
                 <View style={styles.modalActions}>
                   <PrimaryButton
@@ -353,11 +396,12 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     lineHeight: 18,
   },
-  stat: {
+  casingHint: {
+    marginTop: spacing.md,
     fontFamily: fonts.bodyRegular,
-    fontSize: fontSizes.md,
-    color: colors.textSoft,
-    marginBottom: spacing.xs,
+    fontSize: fontSizes.sm,
+    color: colors.textMuted,
+    lineHeight: 18,
   },
   about: {
     fontFamily: fonts.bodyRegular,

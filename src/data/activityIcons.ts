@@ -10,5 +10,6 @@ export const activityIconById: Record<ActivityId, ImageSourcePropType> = {
   'build-word': require('../../assets/activities/build-word.png'),
   'guess-word': require('../../assets/activities/guess-word.png'),
   'find-picture': require('../../assets/activities/find-picture.png'),
+  'basahin-kard': require('../../assets/activities/basahin-kard.png'),
   sentences: require('../../assets/activities/sentences.png'),
 };

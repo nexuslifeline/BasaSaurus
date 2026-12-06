@@ -20,6 +20,7 @@ import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
+import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 
 export function FindPictureGame() {
   const { speakWord } = useAudio();
@@ -105,7 +106,10 @@ export function FindPictureGame() {
         prompt={
           <QuestionCard prompt="Alin ang larawan nito?">
             <Text style={[styles.word, isLandscape && styles.wordLandscape]}>
-              {currentQuestion.word}
+              {formatAnswerCasing(
+                currentQuestion.word,
+                progress.answerCasing,
+              )}
             </Text>
             <View style={styles.audioRow}>
               <AudioButton

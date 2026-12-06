@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { normalizeAnswerCasing } from '@/constants/answerCasing';
 import { normalizeQuestionsPerRound } from '@/constants/gameplay';
 import { getUnlockableDinosaurs } from '@/data/dinosaurs';
 import type { ActivityId, WordLevelId } from '@/types/learning';
@@ -30,6 +31,7 @@ export async function loadProgress(): Promise<ProgressState> {
         parsed.unlockedGuessWordLevel ??
         DEFAULT_PROGRESS.unlockedGuessWordLevel,
       questionsPerRound: normalizeQuestionsPerRound(parsed.questionsPerRound),
+      answerCasing: normalizeAnswerCasing(parsed.answerCasing),
       soundEnabled: parsed.soundEnabled ?? DEFAULT_PROGRESS.soundEnabled,
       feedbackSoundEnabled:
         parsed.feedbackSoundEnabled ?? DEFAULT_PROGRESS.feedbackSoundEnabled,

@@ -3,7 +3,18 @@ export type ActivityId =
   | 'build-word'
   | 'guess-word'
   | 'find-picture'
+  | 'basahin-kard'
   | 'sentences';
+
+export type KardDeckId = 'pantig' | 'salita' | 'madalas';
+
+export interface KardItem {
+  id: string;
+  text: string;
+  /** Salita deck — show WordIllustration when set. */
+  imageKey?: string;
+  audioKind: 'syllable' | 'word' | 'madalas';
+}
 
 export type ActivityStatus = 'unlocked' | 'locked' | 'coming-soon';
 

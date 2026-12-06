@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,10 +8,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { SceneBackground } from '@/components/common/SceneBackground';
 import { StarBadge } from '@/components/common/StarBadge';
 import { ActivityCard } from '@/components/game/ActivityCard';
-import { colors } from '@/constants/colors';
-import { mascotMessages } from '@/constants/messages';
 import { spacing } from '@/constants/spacing';
-import { fonts, fontSizes } from '@/constants/typography';
 import { activities } from '@/data/activities';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
@@ -85,7 +82,6 @@ export default function MapScreen() {
             showsVerticalScrollIndicator={false}
           >
             {cards}
-            <Text style={styles.hint}>{mascotMessages.encourage}</Text>
           </ScrollView>
         </ContentFrame>
       </SafeAreaView>
@@ -127,13 +123,5 @@ const styles = StyleSheet.create({
   },
   gridItem: {
     width: '48%',
-  },
-  hint: {
-    width: '100%',
-    textAlign: 'center',
-    fontFamily: fonts.bodyRegular,
-    fontSize: fontSizes.md,
-    color: colors.textSoft,
-    marginTop: spacing.sm,
   },
 });

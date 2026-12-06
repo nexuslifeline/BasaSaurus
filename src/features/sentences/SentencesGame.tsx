@@ -21,6 +21,7 @@ import { useProgress } from '@/hooks/useProgress';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
+import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 
 export function SentencesGame() {
   const { speakSentence } = useAudio();
@@ -99,13 +100,16 @@ export function SentencesGame() {
     return null;
   }
 
-  const filledWord = currentQuestion.correctAnswer.toLowerCase();
+  const filledWord = formatAnswerCasing(
+    currentQuestion.correctAnswer,
+    progress.answerCasing,
+  );
   const artSize = isLandscape ? Math.min(illustrationSize, 90) : 100;
 
   return (
     <Screen>
       <GameHeader
-        title="Basahin ang Pangungusap"
+        title="Punan ng Salita"
         current={progressCurrent}
         total={totalQuestions}
       />

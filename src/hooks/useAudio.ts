@@ -43,6 +43,15 @@ export function useAudio() {
     [progress.soundEnabled],
   );
 
+  const speakMadalas = useCallback(
+    async (text: string) => {
+      return audioService.speakMadalas(text, {
+        enabled: progress.soundEnabled,
+      });
+    },
+    [progress.soundEnabled],
+  );
+
   const speakIntro = useCallback(
     async (
       audioKey: string,
@@ -66,6 +75,7 @@ export function useAudio() {
     speakSyllable,
     speakWord,
     speakSentence,
+    speakMadalas,
     speakIntro,
     stop,
     soundEnabled: progress.soundEnabled,

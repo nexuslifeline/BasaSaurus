@@ -4,7 +4,9 @@ import { Check, X } from 'lucide-react-native';
 import { colors } from '@/constants/colors';
 import { radii, spacing } from '@/constants/spacing';
 import { fonts, fontSizes } from '@/constants/typography';
+import { useProgress } from '@/hooks/useProgress';
 import type { AnswerState } from '@/types/game';
+import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 
 interface AnswerOptionProps {
   label: string;
@@ -19,6 +21,8 @@ export function AnswerOption({
   state = 'idle',
   disabled = false,
 }: AnswerOptionProps) {
+  const { progress } = useProgress();
+  const displayLabel = formatAnswerCasing(label, progress.answerCasing);
   const isCorrect = state === 'correct';
   const isIncorrect = state === 'incorrect';
 
@@ -37,6 +41,7 @@ export function AnswerOption({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={displayLabel}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -48,7 +53,7 @@ export function AnswerOption({
         },
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{displayLabel}</Text>
       {isCorrect ? (
         <View style={[styles.iconBadge, styles.correctBadge]}>
           <Check color={colors.white} size={22} strokeWidth={3.5} />
@@ -65,7 +70,7 @@ export function AnswerOption({
 
 const styles = StyleSheet.create({
   option: {
-    minHeight: 68,
+    minHeight: 80,
     borderRadius: radii.lg,
     borderWidth: 3,
     alignItems: 'center',
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: fonts.reading,
-    fontSize: fontSizes.xl,
+    fontSize: fontSizes.xxl,
     color: colors.text,
     letterSpacing: 1,
   },

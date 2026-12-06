@@ -29,7 +29,10 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
         <ContentFrame>
           <View style={styles.topBar}>
-            <StarBadge stars={progress.totalStars} />
+            <StarBadge
+              stars={progress.totalStars}
+              completedQuestions={progress.completedQuestions}
+            />
             <View style={styles.topActions}>
               <IconButton
                 icon={Settings}

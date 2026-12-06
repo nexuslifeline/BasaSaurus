@@ -39,13 +39,22 @@ export const activities: ActivityDefinition[] = [
     order: 4,
   },
   {
+    id: 'basahin-kard',
+    title: 'Basahin ang Kard',
+    description: 'Pagsasanay: pantig, salita, madalas na salita',
+    accentColor: '#E8A838',
+    iconKey: 'basahin-kard',
+    status: 'unlocked',
+    order: 5,
+  },
+  {
     id: 'sentences',
-    title: 'Basahin ang Pangungusap',
-    description: 'Punan ang patlang sa pangungusap',
+    title: 'Punan ng Salita',
+    description: 'Punan ang patlang',
     accentColor: '#9B7EBD',
     iconKey: 'sentences',
     status: 'unlocked',
-    order: 5,
+    order: 6,
   },
 ];
 

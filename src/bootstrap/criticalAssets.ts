@@ -15,6 +15,7 @@ const CRITICAL_ASSETS = [
   require('../../assets/activities/build-word.png'),
   require('../../assets/activities/guess-word.png'),
   require('../../assets/activities/find-picture.png'),
+  require('../../assets/activities/basahin-kard.png'),
   require('../../assets/activities/sentences.png'),
 ];
 
