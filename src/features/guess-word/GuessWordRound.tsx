@@ -16,10 +16,10 @@ import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
+import { useQuestionAutoPlay } from '@/hooks/useQuestionAutoPlay';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
 import type { WordLevelId, WordQuestion } from '@/types/learning';
-import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 interface GuessWordRoundProps {
   levelId: WordLevelId;
@@ -34,9 +34,6 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   const { recordGuessWordLevelCompletion } = useProgress();
   const { illustrationSize } = useContentLayout();
   const savedRef = useRef(false);
-  const lastAutoPlayedId = useRef<string | null>(null);
-  const speakRef = useRef(speak);
-  speakRef.current = speak;
   const level = getWordLevel(levelId);
 
   const {
@@ -59,22 +56,11 @@ export function GuessWordRound({ levelId, questions }: GuessWordRoundProps) {
   // Auto-play the question prompt each round; never speak the answer word.
   // speak() resolves to assets/audio/prompts/anong-pangalan-nito.mp3.
   // Unmount stop is owned by useRoundFeedback (avoid a second stop racing auto-play).
-  useEffect(() => {
-    if (!currentQuestion || showFeedback || locked) {
-      return;
-    }
-    if (lastAutoPlayedId.current === currentQuestion.id) {
-      return;
-    }
-
-    const questionId = currentQuestion.id;
-    const timer = scheduleQuestionAutoPlay(async () => {
-      lastAutoPlayedId.current = questionId;
-      return speakRef.current(GUESS_WORD_PROMPT);
-    });
-
-    return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback]);
+  useQuestionAutoPlay({
+    questionId: currentQuestion?.id,
+    enabled: Boolean(currentQuestion && !showFeedback && !locked),
+    play: () => speak(GUESS_WORD_PROMPT),
+  });
 
   useEffect(() => {
     if (!completed || savedRef.current) {

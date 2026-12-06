@@ -13,8 +13,8 @@ type ContinueFn = (wasCorrect: boolean) => void;
 
 /**
  * Celebration/retry feedback for mini-games.
- * Correct: random "Tama!" / "Ang galing mo!" only — no answer re-read.
- * Incorrect: random "Mali" / "Subukan natin ulit!"
+ * Correct: "Tama!" only — no answer re-read.
+ * Incorrect: "Mali" only.
  */
 export function useRoundFeedback() {
   const { speak, stop } = useAudio();

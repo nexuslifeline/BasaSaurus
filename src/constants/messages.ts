@@ -13,24 +13,14 @@ export const mascotMessages = {
   comingSoon: 'Malapit na ito!',
 } as const;
 
-export const correctFeedbackPhrases = [
-  mascotMessages.correct,
-  mascotMessages.great,
-] as const;
+export const correctFeedbackPhrases = [mascotMessages.correct] as const;
 
-export const incorrectFeedbackPhrases = [
-  mascotMessages.incorrect,
-  mascotMessages.tryAgain,
-] as const;
+export const incorrectFeedbackPhrases = [mascotMessages.incorrect] as const;
 
 export function pickCorrectFeedback(): string {
-  return correctFeedbackPhrases[
-    Math.floor(Math.random() * correctFeedbackPhrases.length)
-  ];
+  return mascotMessages.correct;
 }
 
 export function pickIncorrectFeedback(): string {
-  return incorrectFeedbackPhrases[
-    Math.floor(Math.random() * incorrectFeedbackPhrases.length)
-  ];
+  return mascotMessages.incorrect;
 }

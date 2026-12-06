@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AudioButton } from '@/components/common/AudioButton';
@@ -18,9 +18,9 @@ import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
+import { useQuestionAutoPlay } from '@/hooks/useQuestionAutoPlay';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
-import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 
 export function SentencesGame() {
@@ -30,9 +30,6 @@ export function SentencesGame() {
   const [questions] = useState(() =>
     createSentenceQuestions(progress.questionsPerRound),
   );
-  const lastAutoPlayedId = useRef<string | null>(null);
-  const speakSentenceRef = useRef(speakSentence);
-  speakSentenceRef.current = speakSentence;
   const {
     currentQuestion,
     progressCurrent,
@@ -60,28 +57,21 @@ export function SentencesGame() {
   const revealed = isCorrect === true;
 
   // Auto-play blank sentence (pause at ____); play button stays for replay.
-  useEffect(() => {
-    if (!currentQuestion || showFeedback || locked) {
-      return;
-    }
-    if (lastAutoPlayedId.current === currentQuestion.id) {
-      return;
-    }
-
-    const questionId = currentQuestion.id;
-    const payload = {
-      audioKey: currentQuestion.audioKey,
-      fullText: currentQuestion.fullText,
-      blankSpeakText: currentQuestion.blankSpeakText,
-      mode: 'blank' as const,
-    };
-    const timer = scheduleQuestionAutoPlay(async () => {
-      lastAutoPlayedId.current = questionId;
-      return speakSentenceRef.current(payload);
-    });
-
-    return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback]);
+  useQuestionAutoPlay({
+    questionId: currentQuestion?.id,
+    enabled: Boolean(currentQuestion && !showFeedback && !locked),
+    play: async () => {
+      if (!currentQuestion) {
+        return false;
+      }
+      return speakSentence({
+        audioKey: currentQuestion.audioKey,
+        fullText: currentQuestion.fullText,
+        blankSpeakText: currentQuestion.blankSpeakText,
+        mode: 'blank',
+      });
+    },
+  });
 
   const handleAnswer = (choice: string) => {
     const result = answer(choice);

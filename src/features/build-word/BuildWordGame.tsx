@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Eraser } from 'lucide-react-native';
 
@@ -18,8 +18,8 @@ import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useProgress } from '@/hooks/useProgress';
+import { useQuestionAutoPlay } from '@/hooks/useQuestionAutoPlay';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
-import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 import { calculateStars } from '@/utils/scoring';
 
@@ -42,9 +42,6 @@ export function BuildWordGame() {
   const [correctFirstTry, setCorrectFirstTry] = useState(0);
   const [mistakes, setMistakes] = useState(0);
   const [attemptedCurrent, setAttemptedCurrent] = useState(false);
-  const lastAutoPlayedId = useRef<string | null>(null);
-  const speakWordRef = useRef(speakWord);
-  speakWordRef.current = speakWord;
 
   const current = questions[index] as BuildWordQuestion | undefined;
   const totalQuestions = questions.length;
@@ -77,23 +74,16 @@ export function BuildWordGame() {
   }, [index]);
 
   // Auto-play the target word each new question; play button stays for replay.
-  useEffect(() => {
-    if (!current || showFeedback || locked) {
-      return;
-    }
-    if (lastAutoPlayedId.current === current.id) {
-      return;
-    }
-
-    const questionId = current.id;
-    const word = current.word;
-    const timer = scheduleQuestionAutoPlay(async () => {
-      lastAutoPlayedId.current = questionId;
-      return speakWordRef.current(word);
-    });
-
-    return () => clearTimeout(timer);
-  }, [current, locked, showFeedback]);
+  useQuestionAutoPlay({
+    questionId: current?.id,
+    enabled: Boolean(current && !showFeedback && !locked),
+    play: async () => {
+      if (!current) {
+        return false;
+      }
+      return speakWord(current.word);
+    },
+  });
 
   const evaluateBuild = (builtSyllables: string[]) => {
     if (!current || locked || showFeedback) {

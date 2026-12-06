@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Volume2 } from 'lucide-react-native';
 
@@ -17,9 +17,9 @@ import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
+import { useQuestionAutoPlay } from '@/hooks/useQuestionAutoPlay';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
 import type { AnswerState } from '@/types/game';
-import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 
 /**
  * Audio → written syllable matching.
@@ -32,9 +32,6 @@ export function SyllablesGame() {
   const [questions] = useState(() =>
     createSyllableQuestions(progress.questionsPerRound),
   );
-  const lastAutoPlayedId = useRef<string | null>(null);
-  const speakSyllableRef = useRef(speakSyllable);
-  speakSyllableRef.current = speakSyllable;
 
   const {
     currentQuestion,
@@ -60,25 +57,16 @@ export function SyllablesGame() {
     totalQuestions,
   });
 
-  useEffect(() => {
-    if (!currentQuestion || showFeedback || locked) {
-      return;
-    }
-    if (lastAutoPlayedId.current === currentQuestion.id) {
-      return;
-    }
-
-    const questionId = currentQuestion.id;
-    const syllable = currentQuestion.syllable;
-    // Mark only when the timer fires so effect re-runs can reschedule cleanly
-    // instead of skipping forever or double-speaking and cutting the first pantig.
-    const timer = scheduleQuestionAutoPlay(async () => {
-      lastAutoPlayedId.current = questionId;
-      return speakSyllableRef.current(syllable);
-    });
-
-    return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback]);
+  useQuestionAutoPlay({
+    questionId: currentQuestion?.id,
+    enabled: Boolean(currentQuestion && !showFeedback && !locked),
+    play: async () => {
+      if (!currentQuestion) {
+        return false;
+      }
+      return speakSyllable(currentQuestion.syllable);
+    },
+  });
 
   const handleAnswer = (choice: string) => {
     const result = answer(choice);

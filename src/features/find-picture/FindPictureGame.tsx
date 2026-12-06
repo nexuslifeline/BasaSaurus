@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 
@@ -18,8 +18,8 @@ import { useAudio } from '@/hooks/useAudio';
 import { useContentLayout } from '@/hooks/useContentLayout';
 import { useGameSession } from '@/hooks/useGameSession';
 import { useProgress } from '@/hooks/useProgress';
+import { useQuestionAutoPlay } from '@/hooks/useQuestionAutoPlay';
 import { useRoundFeedback } from '@/hooks/useRoundFeedback';
-import { scheduleQuestionAutoPlay } from '@/utils/autoPlayAudio';
 import { formatAnswerCasing } from '@/utils/formatAnswerCasing';
 
 export function FindPictureGame() {
@@ -29,9 +29,6 @@ export function FindPictureGame() {
   const [questions] = useState(() =>
     createFindPictureQuestions(progress.questionsPerRound),
   );
-  const lastAutoPlayedId = useRef<string | null>(null);
-  const speakWordRef = useRef(speakWord);
-  speakWordRef.current = speakWord;
   const {
     currentQuestion,
     progressCurrent,
@@ -57,23 +54,16 @@ export function FindPictureGame() {
   });
 
   // Auto-play the word each new question; play button stays for replay.
-  useEffect(() => {
-    if (!currentQuestion || showFeedback || locked) {
-      return;
-    }
-    if (lastAutoPlayedId.current === currentQuestion.id) {
-      return;
-    }
-
-    const questionId = currentQuestion.id;
-    const word = currentQuestion.word;
-    const timer = scheduleQuestionAutoPlay(async () => {
-      lastAutoPlayedId.current = questionId;
-      return speakWordRef.current(word);
-    });
-
-    return () => clearTimeout(timer);
-  }, [currentQuestion, locked, showFeedback]);
+  useQuestionAutoPlay({
+    questionId: currentQuestion?.id,
+    enabled: Boolean(currentQuestion && !showFeedback && !locked),
+    play: async () => {
+      if (!currentQuestion) {
+        return false;
+      }
+      return speakWord(currentQuestion.word);
+    },
+  });
 
   const handleAnswer = (imageKey: string) => {
     const result = answer(imageKey);
